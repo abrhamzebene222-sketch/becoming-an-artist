@@ -1,5 +1,5 @@
-// Automatic picture labels (number 9). The server sends `labelBase` / `labelBaseAm`
-// (chapter / groups / lesson title, already shortened); the number comes from the picture's position.
+// Picture names: "Image N" is automatic (N restarts in every lesson), the admin adds an optional title.
+// Students see "Image 2 — {title}", or just "Image 2" when the title is empty.
 
 /** Picture numbers in reading order. Works for student blocks (id, imageUrl) and editor blocks (_k, image). */
 export function imageNumbers(blocks = []) {
@@ -11,8 +11,9 @@ export function imageNumbers(blocks = []) {
   return out;
 }
 
-/** "Chapter / Group / Lesson 2" in the current language (Amharic falls back to English). */
-export function imageLabel(base, baseAm, lang, n) {
-  const b = (lang === 'am' && baseAm) || base || baseAm || '';
-  return b && n ? `${b} ${n}` : '';
+/** "Image 2 — Title", or "Image 2" when there is no title. Empty string when the block has no number. */
+export function imageLabel(n, title = '') {
+  if (!n) return '';
+  const t = String(title || '').trim();
+  return t ? `Image ${n} \u2014 ${t}` : `Image ${n}`;
 }

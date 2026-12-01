@@ -204,7 +204,7 @@ export default {
   blocks: { lessonMissing: 'ይህ ትምህርት አልተገኘም።', editorTitle: 'የትምህርት አርታዒ', closeWindow: 'መስኮቱን ዝጋ',
     type: 'የትምህርት ዓይነት', file: 'ቪዲዮ / PDF ፋይል', modular: 'ሞጁላር (ጽሑፍ፣ ምስል፣ YouTube)',
     addText: '+ የጽሑፍ ሳጥን ያክሉ', addImage: '+ ምስል ያክሉ', addYoutube: '+ የYouTube ቪዲዮ ያክሉ', textEn: 'ጽሑፍ (እንግሊዝኛ)', textAm: 'ጽሑፍ (አማርኛ)',
-    youtubeUrl: 'የYouTube ሊንክ', caption: 'መግለጫ (አማራጭ)', up: 'ወደ ላይ', down: 'ወደ ታች', invalidYoutube: 'ትክክለኛ የYouTube ሊንክ ያስገቡ።',
+    youtubeUrl: 'የYouTube ሊንክ', caption: 'መግለጫ (አማራጭ)', imageTitle: 'የምስል ርዕስ (አማራጭ)', imageTitlePh: 'ለምሳሌ፦ የብርሃን አቅጣጫ', up: 'ወደ ላይ', down: 'ወደ ታች', invalidYoutube: 'ትክክለኛ የYouTube ሊንክ ያስገቡ።',
     extra: 'ከቪዲዮው በታች ተጨማሪ ማስታወሻ እና YouTube (አማራጭ)', previewLesson: 'ነፃ ፕሪቪው ትምህርት — ኮርሱን ለመገምገም ማንም ሊከፍተው ይችላል',
     editContent: 'ይዘቱን አርትዕ', saveContent: 'ይዘቱን አስቀምጥ', cancel: 'ይቅር', empty: 'የጽሑፍ ሳጥኖችን፣ ምስሎችን ወይም የYouTube ቪዲዮዎችን ያክሉ።',
   },

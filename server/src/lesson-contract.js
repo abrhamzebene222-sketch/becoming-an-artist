@@ -70,6 +70,7 @@ function normalizeOne(b, i, errs, warnings) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) { errs.push(`${where}: not an object`); return null; }
   const type = clean(b.type).toLowerCase();
   const caption = clip(clean(b.caption), LIMITS.caption);
+  const imageTitle = clip(clean(b.imageTitle), 200);
 
   if (type === 'text') {
     if (!isTextish(b.text) && !isTextish(b.textAm)) { errs.push(`${where} (text): needs text or textAm`); return null; }
@@ -83,7 +84,7 @@ function normalizeOne(b, i, errs, warnings) {
     const image = b.image || b.imageUrl ? media(b, errs, warnings, `${where} (step)`) : null;
     if (!isTextish(b.text) && !isTextish(b.textAm) && !image) { errs.push(`${where} (step): needs text or an image`); return null; }
     const out = { type: 'step', text: clip(str(b.text), LIMITS.text), textAm: clip(str(b.textAm), LIMITS.text) };
-    if (image) { out.image = image; if (caption) out.caption = caption; }
+    if (image) { out.image = image; if (caption) out.caption = caption; if (imageTitle) out.imageTitle = imageTitle; }
     return out;
   }
   if (type === 'callout') {
@@ -97,7 +98,7 @@ function normalizeOne(b, i, errs, warnings) {
   }
   if (type === 'image') {
     const image = media(b, errs, warnings, `${where} (image)`);
-    return image ? { type: 'image', image, ...(caption ? { caption } : {}) } : null;
+    return image ? { type: 'image', image, ...(caption ? { caption } : {}), ...(imageTitle ? { imageTitle } : {}) } : null;
   }
   if (type === 'imagehint') {
     if (!isTextish(b.text) && !isTextish(b.textAm)) { errs.push(`${where} (imageHint): describe the picture in text or textAm`); return null; }
@@ -132,8 +133,9 @@ export function checkLesson(data, file = '') {
   else if (!slotRow) errors.push(`unknown slot "${data.slot}" — not in lesson-slots.json`);
 
   if (slotRow) {
-    if (clean(data.course).toLowerCase() !== slotRow.courseSlug.toLowerCase()) {
-      errors.push(`\`course\` must be exactly "${slotRow.courseSlug}" (got "${clean(data.course) || 'nothing'}")`);
+    // `course` is optional: the slot already decides the course. A wrong one is ignored (warning only).
+    if (isTextish(data.course) && clean(data.course).toLowerCase() !== slotRow.courseSlug.toLowerCase()) {
+      warnings.push(`\`course\` differs from the slot's course — ignored, the app uses "${slotRow.courseSlug}" (you can delete the \`course\` line)`);
     }
     if (isTextish(data.title) && clean(data.title).toLowerCase() !== clean(slotRow.title).toLowerCase()) {
       warnings.push(`title differs from the manifest — the app keeps "${slotRow.title}"`);

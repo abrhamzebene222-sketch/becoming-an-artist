@@ -7,6 +7,7 @@ import Icon from './Icon.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
 import UpdateNotice from './UpdateNotice.jsx';
+import SyncStatus from './SyncStatus.jsx';
 import { SearchPanel } from './SearchHits.jsx';
 import useSearch from '../lib/useSearch.js';
 import { registerBackHandler, goBack, isRootPath } from '../lib/backButton.js';
@@ -81,6 +82,7 @@ export default function Layout({ portal }) {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[272px_1fr]">
+      {!adminPortal && <SyncStatus />}
       {open && <div className="fixed inset-0 z-40 bg-black/70 lg:hidden" aria-hidden="true" onClick={() => setOpen(false)} />}
       <aside className={`${open ? 'flex fixed inset-y-0 left-0 z-50 w-[88%] max-w-sm overflow-y-auto shadow-2xl' : 'hidden'} lg:flex flex-col gap-6 bg-ink-deep border-r border-line px-5 py-7 lg:sticky lg:inset-y-auto lg:left-auto lg:top-0 lg:z-auto lg:w-auto lg:max-w-none lg:shadow-none lg:h-screen lg:overflow-y-auto`}>
         <div className="flex items-center justify-between lg:hidden">

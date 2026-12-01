@@ -19,6 +19,7 @@ import {
 import { imageUpload } from '../upload.js';
 import { invalidateTree, descendantIds, wouldCycle } from '../tree.js';
 import { invalidateSearch } from '../search.js';
+import { getRewardConfig, saveRewardConfig } from '../rewards.js';
 
 const router = Router();
 // Any admin change (course, lesson, keywords, group...) refreshes the search index right away
@@ -377,6 +378,8 @@ router.post('/cloudinary/sign', ah(async (req, res) => {
   res.json(signUpload(req.body?.kind === 'pdf' ? 'pdf' : 'video', acc));
 }));
 
+const cleanImageTitle = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+
 /** Clean the block list sent by the modular lesson builder. */
 function cleanBlocks(list) {
   return (Array.isArray(list) ? list : []).map((b) => {
@@ -387,7 +390,7 @@ function cleanBlocks(list) {
     }
     if (b.type === 'image') {
       const image = cleanMedia(b.image);
-      return image ? { type: 'image', image, caption: String(b.caption || '').slice(0, 500) } : null;
+      return image ? { type: 'image', image, caption: String(b.caption || '').slice(0, 500), imageTitle: cleanImageTitle(b.imageTitle) } : null;
     }
     if (b.type === 'heading') {
       const text = String(b.text || '').slice(0, 300);
@@ -399,7 +402,7 @@ function cleanBlocks(list) {
       const textAm = String(b.textAm || '').slice(0, 20000);
       const image = cleanMedia(b.image); // optional
       if (!text.trim() && !textAm.trim() && !image) return null;
-      return { type: 'step', text, textAm, ...(image ? { image, caption: String(b.caption || '').slice(0, 500) } : {}) };
+      return { type: 'step', text, textAm, ...(image ? { image, caption: String(b.caption || '').slice(0, 500), imageTitle: cleanImageTitle(b.imageTitle) } : {}) };
     }
     if (b.type === 'callout') {
       const text = String(b.text || '').slice(0, 5000);
@@ -480,7 +483,7 @@ router.put('/lessons/:id', ah(async (req, res) => {
 const serializeEval = (e) => ({
   id: String(e._id), lessonId: String(e.lesson), priceEtb: e.priceEtb, creditHours: e.creditHours ?? null, isPublished: !!e.isPublished,
   blocks: (e.blocks || []).map((b) => ({
-    _id: String(b._id), type: b.type, text: b.text || '', textAm: b.textAm || '', caption: b.caption || '',
+    _id: String(b._id), type: b.type, text: b.text || '', textAm: b.textAm || '', caption: b.caption || '', imageTitle: b.imageTitle || '',
     image: b.image?.url ? { url: b.image.url, publicId: b.image.publicId, account: b.image.account || 'env', resourceType: 'image' } : null,
     youtubeUrl: b.youtubeUrl || '', variant: b.variant || undefined,
   })),
@@ -583,6 +586,7 @@ router.get('/settings', ah(async (_req, res) => {
   const settings = {};
   for (const k of SETTING_KEYS) settings[k] = await getSetting(k, SETTING_DEFAULTS[k] ?? (NUMERIC.has(k) ? 0 : ''));
   settings.subscriptionTiers = cleanTiers(await getSetting('subscriptionTiers', DEFAULT_TIERS));
+  settings.rewards = await getRewardConfig();   // levels, badges & token rewards (welcome gift, study tiers, sharing levels)
   res.json({
     settings,
     pricing: await pricing(),
@@ -605,6 +609,7 @@ router.put('/settings', ah(async (req, res) => {
     if (k in (req.body || {})) await setSetting(k, NUMERIC.has(k) ? Math.max(0, Number(req.body[k]) || 0) : String(req.body[k] ?? ''));
   }
   if (Array.isArray(req.body?.subscriptionTiers)) await setSetting('subscriptionTiers', cleanTiers(req.body.subscriptionTiers));
+  if (req.body?.rewards && typeof req.body.rewards === 'object') await saveRewardConfig(req.body.rewards);
   res.json({ ok: true, pricing: await pricing() });
 }));
 

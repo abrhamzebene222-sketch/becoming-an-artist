@@ -41,6 +41,10 @@ export default function Settings() {
   const upd = (arr, setArr, i, patch) => setArr(arr.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const tiers = s.subscriptionTiers || [];
   const setTiers = (list) => setS({ ...s, subscriptionTiers: list });
+  const rw = s.rewards;                                   // levels, badges & rewards (see server/src/rewards.js)
+  const setRw = (patch) => setS({ ...s, rewards: { ...rw, ...patch } });
+  const studyBadge = ['line', 'shade', 'colour'];
+  const shareBadge = ['composer', 'master'];
 
   return (
     <div className="flex flex-col gap-6">
@@ -182,6 +186,51 @@ export default function Settings() {
             );
           })()}
         </section>
+
+        {rw && (
+          <section className="card p-6 flex flex-col gap-4 xl:col-span-2">
+            <div>
+              <h2 className="text-lg font-semibold">{t('rwAdmin.title')}</h2>
+              <p className="text-sm text-muted-soft mt-1">{t('rwAdmin.text')}</p>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <label className="label">{t('rwAdmin.welcome')}
+                <input type="number" min="0" step="1" className="input" value={rw.welcomeGiftEtb ?? ''} onChange={(e) => setRw({ welcomeGiftEtb: e.target.value })} />
+              </label>
+              <label className="label">{t('rwAdmin.shareTarget')}
+                <input type="number" min="1" step="1" className="input" value={rw.shareTargetEtb ?? ''} onChange={(e) => setRw({ shareTargetEtb: e.target.value })} />
+              </label>
+            </div>
+
+            <h3 className="font-semibold">{t('rwAdmin.studyTitle')}</h3>
+            <div className="hidden sm:grid grid-cols-[1.2fr_1fr_1fr_1.6fr] gap-2 text-xs text-muted">
+              <span>{t('rwAdmin.colBadge')}</span><span>{t('rwAdmin.colHours')}</span><span>{t('rwAdmin.colTokens')}</span><span>{t('rwAdmin.colCounts')}</span>
+            </div>
+            {rw.studyTiers.map((tier, i) => (
+              <div key={tier.key} className="grid grid-cols-2 sm:grid-cols-[1.2fr_1fr_1fr_1.6fr] gap-2 items-center">
+                <span className="font-semibold col-span-2 sm:col-span-1">{t(`levels.${studyBadge[i]}`)}</span>
+                <input type="number" min="0.1" step="0.5" aria-label={t('rwAdmin.colHours')} className="input py-2" value={tier.hours}
+                  onChange={(e) => setRw({ studyTiers: rw.studyTiers.map((x, j) => (j === i ? { ...x, hours: e.target.value } : x)) })} />
+                <input type="number" min="0" step="1" aria-label={t('rwAdmin.colTokens')} className="input py-2" value={tier.tokens}
+                  onChange={(e) => setRw({ studyTiers: rw.studyTiers.map((x, j) => (j === i ? { ...x, tokens: e.target.value } : x)) })} />
+                <span className="text-xs text-muted col-span-2 sm:col-span-1">{tier.paidOnly ? t('rwAdmin.paidOnly') : t('rwAdmin.allCourses')}</span>
+              </div>
+            ))}
+
+            <h3 className="font-semibold mt-2">{t('rwAdmin.shareTitle')}</h3>
+            <div className="hidden sm:grid grid-cols-[1.2fr_1fr_2.6fr] gap-2 text-xs text-muted">
+              <span>{t('rwAdmin.colBadge')}</span><span>{t('rwAdmin.colPercent')}</span><span>{t('rwAdmin.colNeeds')}</span>
+            </div>
+            {rw.shareLevels.map((lv, i) => (
+              <div key={lv.key} className="grid grid-cols-2 sm:grid-cols-[1.2fr_1fr_2.6fr] gap-2 items-center">
+                <span className="font-semibold col-span-2 sm:col-span-1">{t(`levels.${shareBadge[i]}`)}</span>
+                <input type="number" min="0.1" max="100" step="1" aria-label={t('rwAdmin.colPercent')} className="input py-2" value={lv.percent}
+                  onChange={(e) => setRw({ shareLevels: rw.shareLevels.map((x, j) => (j === i ? { ...x, percent: e.target.value } : x)) })} />
+                <span className="text-sm text-teal-soft col-span-2 sm:col-span-1">{etb(Math.round((Number(lv.percent) || 0) / 100 * (Number(rw.shareTargetEtb) || 0)))}</span>
+              </div>
+            ))}
+          </section>
+        )}
 
         <section className="card p-6 flex flex-col gap-3 xl:col-span-2">
           <h2 className="text-lg font-semibold">{t('tiersAdmin.title')}</h2>

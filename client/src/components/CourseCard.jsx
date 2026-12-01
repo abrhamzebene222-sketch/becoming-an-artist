@@ -2,13 +2,17 @@ import { Link } from 'react-router-dom';
 import { etb } from '../api.js';
 import { useI18n } from '../i18n/index.jsx';
 import Icon from './Icon.jsx';
+import { FreeChip, PriceChip } from './PriceChip.jsx';
+import { ProgressBar } from './Progress.jsx';
 
-export default function CourseCard({ course, category, owned, kids = false }) {
+// `free` = the course sits inside a free group (the course itself may not be flagged free) → still no price.
+// `progress` = the student's progress in this course (from lib/progressStore.js) → a bar and "85% complete"
+export default function CourseCard({ course, category, owned, kids = false, free = false, progress = null }) {
   const { t, loc } = useI18n();
   let price;
-  if (course.isFree) price = <span className="rounded-full bg-teal text-[#0B1312] px-2.5 py-0.5 text-xs font-bold">{t('common.free')}</span>;
-  else if (owned) price = <span className="text-teal-soft font-semibold">{t('common.enrolled')}</span>;
-  else price = <span className="font-semibold">{course.priceEtb ? etb(course.priceEtb) : t('common.priceSoon')}</span>;
+  if (course.isFree || free) price = <FreeChip>{t('common.free')}</FreeChip>;                 // free → a small "Free" label, never a price
+  else if (owned) price = <span className="text-teal-soft text-xs font-semibold whitespace-nowrap">{t('common.enrolled')}</span>;
+  else price = course.priceEtb ? <PriceChip>{etb(course.priceEtb)}</PriceChip> : <span className="text-xs text-muted-dim">{t('common.priceSoon')}</span>;
 
   // Young Artists Club: sticker-style card; the colour comes from the parent's .kids-rainbow (--k)
   if (kids) {
@@ -19,7 +23,7 @@ export default function CourseCard({ course, category, owned, kids = false }) {
         </span>
         <span className="text-lg font-bold font-kids leading-snug group-hover:text-mint">{loc(course, 'title')}</span>
         <span className="text-sm text-muted-soft leading-relaxed line-clamp-3">{loc(course, 'summary')}</span>
-        <span className="mt-auto pt-2 flex items-center justify-between gap-2 text-sm">
+        <span className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-sm">
           <span className="rounded-full bg-white/10 px-3 py-1 text-muted-soft">{t('common.lessons', { n: course.lessonCount ?? 0 })}</span>
           {price}
         </span>
@@ -32,7 +36,16 @@ export default function CourseCard({ course, category, owned, kids = false }) {
       {category && <span className="eyebrow">{category}</span>}
       <span className="text-lg font-semibold group-hover:text-mint">{loc(course, 'title')}</span>
       <span className="text-sm text-muted-soft leading-relaxed line-clamp-3">{loc(course, 'summary')}</span>
-      <span className="mt-auto pt-2 flex items-center justify-between gap-2 text-sm">
+      {progress && progress.totalLessons > 0 && (
+        <span className="flex flex-col gap-1.5 pt-1">
+          <ProgressBar value={progress.percent} label={t('dash.percentComplete', { n: progress.percent })} />
+          <span className="flex justify-between gap-2 text-xs">
+            <span className={progress.began ? 'text-teal-soft font-semibold' : 'text-muted-dim'}>{progress.finished ? t('dash.finished') : progress.began ? t('dash.percentComplete', { n: progress.percent }) : t('dash.notStarted')}</span>
+            <span className="text-muted-dim">{t('dash.lessonsDone', { done: progress.completedLessons, total: progress.totalLessons })}</span>
+          </span>
+        </span>
+      )}
+      <span className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-sm">
         <span className="text-muted-dim">{t('common.lessons', { n: course.lessonCount ?? 0 })}</span>
         {price}
       </span>

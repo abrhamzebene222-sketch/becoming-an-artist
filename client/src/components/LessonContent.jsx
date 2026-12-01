@@ -3,6 +3,7 @@ import { cdn, useApi } from '../api.js';
 import { useI18n } from '../i18n/index.jsx';
 import Icon from './Icon.jsx';
 import { imageNumbers, imageLabel } from '../lib/imageLabel.js';
+import { LessonSkeleton } from './Skeleton.jsx';
 
 /**
  * In-app lesson view (web-view style): video / PDF from Cloudinary + modular text, image and YouTube blocks.
@@ -23,11 +24,11 @@ export default function LessonContent({ lessonId }) {
   }, []);
 
   if (err) return <p className="text-sm text-muted p-4">{err}</p>;
-  if (!data) return <p className="text-sm text-muted p-4">{t('detail.loadingLesson')}</p>;
+  if (!data) return <LessonSkeleton />;
 
   let stepNumber = 0;
   const picNo = imageNumbers(data.blocks);
-  const picLabel = (b) => imageLabel(data.labelBase, data.labelBaseAm, lang, picNo[b.id]);
+  const picLabel = (b) => imageLabel(picNo[b.id], b.imageTitle);
   return (
     <div className="flex flex-col gap-4 p-4 pt-1">
       {offline && <p className="text-xs text-[#F2D98A] flex items-center gap-2"><Icon name="wifiOff" size={14} />{t('detail.offline')}</p>}

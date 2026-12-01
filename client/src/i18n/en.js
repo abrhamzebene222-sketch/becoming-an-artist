@@ -204,7 +204,7 @@ export default {
   blocks: { lessonMissing: 'This lesson was not found.', editorTitle: 'Lesson editor', closeWindow: 'Close window',
     type: 'Lesson type', file: 'Video / PDF file', modular: 'Modular (text, images, YouTube)',
     addText: '+ Add Text Box', addImage: '+ Add Image', addYoutube: '+ Add YouTube video', textEn: 'Text (English)', textAm: 'Text (Amharic)',
-    youtubeUrl: 'YouTube URL', caption: 'Caption (optional)', up: 'Move up', down: 'Move down', invalidYoutube: 'Paste a valid YouTube link.',
+    youtubeUrl: 'YouTube URL', caption: 'Caption (optional)', imageTitle: 'Image title (optional)', imageTitlePh: 'e.g. Light direction', up: 'Move up', down: 'Move down', invalidYoutube: 'Paste a valid YouTube link.',
     extra: 'Extra notes & YouTube under the video (optional)', previewLesson: 'Free Preview Lesson — anyone can open it to evaluate the course',
     editContent: 'Edit content', saveContent: 'Save content', cancel: 'Cancel', empty: 'Add text boxes, images or YouTube videos.',
   },

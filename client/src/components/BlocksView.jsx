@@ -7,11 +7,11 @@ import { imageNumbers, imageLabel } from '../lib/imageLabel.js';
  * Same look as a lesson (LessonContent.jsx). Used by the self-evaluation document page.
  * blocks: the list returned by the server: { id, type, text, textAm, caption, imageUrl, variant, youtubeId }
  */
-export default function BlocksView({ blocks = [], title = '', labelBase = '', labelBaseAm = '' }) {
+export default function BlocksView({ blocks = [], title = '' }) {
   const { t, lang } = useI18n();
   let stepNumber = 0;
   const picNo = imageNumbers(blocks);
-  const picLabel = (b) => imageLabel(labelBase, labelBaseAm, lang, picNo[b.id]);
+  const picLabel = (b) => imageLabel(picNo[b.id], b.imageTitle);
   return (
     <div className="flex flex-col gap-4">
       {blocks.map((b) => {

@@ -9,6 +9,7 @@ import { sendMail } from '../mailer.js';
 import { fail, msg } from '../i18n.js';
 import { ah } from '../lib.js';
 import { recordWebReferral } from '../telegram.js';
+import { ensureWelcome } from '../rewards.js';
 
 const router = Router();
 const limiter = rateLimit({
@@ -44,7 +45,10 @@ router.post('/register', limiter, ah(async (req, res) => {
   });
   // Signed up through someone's shared web link (?ref=CODE&c=CAMPAIGN) → counts toward their milestone
   if (ref && refCampaign) await recordWebReferral(user, ref, refCampaign).catch((e) => console.warn('referral', e.message));
-  res.json({ token: signUser(user), user: publicUser(user) });
+  // One-time welcome gift (default 100 tokens). It is stored per account, so signing out and in again or reinstalling never repeats it.
+  await ensureWelcome(user).catch((e) => console.warn('welcome gift', e.message));
+  const fresh = (await User.findById(user._id).lean()) || user;
+  res.json({ token: signUser(user), user: publicUser(fresh) });
 }));
 
 router.post('/login', limiter, ah(async (req, res) => {

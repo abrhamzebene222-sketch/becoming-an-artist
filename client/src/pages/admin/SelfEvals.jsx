@@ -13,7 +13,6 @@ function Editor({ lessonId, onChanged, onClose }) {
   const [hours, setHours] = useState('');   // credit hours (same system as lessons); empty = use the fixed price
   const [published, setPublished] = useState(true);
   const [blocks, setBlocks] = useState([]);
-  const labels = useApi(`/admin/lessons/${lessonId}/label-base?selfEval=1`, [lessonId]);
   const [msg, setMsg] = useState({ kind: '', text: '' });
   const [busy, setBusy] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
@@ -84,7 +83,7 @@ function Editor({ lessonId, onChanged, onClose }) {
         </label>
       </div>
 
-      <BlockEditor value={blocks} onChange={setBlocks} labelBase={labels.data?.labelBase} labelBaseAm={labels.data?.labelBaseAm} />
+      <BlockEditor value={blocks} onChange={setBlocks} />
 
       {msg.text && <p className={`text-sm ${msg.kind === 'err' ? 'text-[#F2A7A0]' : 'text-teal-soft'}`} role={msg.kind === 'err' ? 'alert' : 'status'}>{msg.text}</p>}
       <div className="flex gap-2 flex-wrap items-center">

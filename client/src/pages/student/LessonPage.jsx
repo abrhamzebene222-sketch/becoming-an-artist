@@ -1,12 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useApi, useAuth } from '../../api.js';
 import { useI18n } from '../../i18n/index.jsx';
 import LessonContent from '../../components/LessonContent.jsx';
 import TokenUnlock from '../../components/TokenUnlock.jsx';
 import Icon from '../../components/Icon.jsx';
+import { FreeChip } from '../../components/PriceChip.jsx';
 import { KidsBackdrop } from '../../components/KidsDecor.jsx';
 import useKidsTheme, { isKidsCourse, isKidsSlug } from '../../lib/useKidsTheme.js';
+import { LessonPageSkeleton } from '../../components/Skeleton.jsx';
+import { recordLesson, useCourseProgress, useStudyTimer } from '../../lib/progressStore.js';
 
 // One lesson on its own page: /courses/:slug/lessons/:lessonId
 // Same access rules as the course page: free courses and FREE PREVIEW lessons are open to everyone,
@@ -26,8 +29,17 @@ export default function LessonPage() {
   // Every new lesson starts at the top of the page
   useEffect(() => { window.scrollTo(0, 0); }, [lessonId]);
 
+  // Progress: opening a lesson = "started" (saved on the device at once, sent to the server when possible, also offline)
+  const prog = useCourseProgress(c?.id);
+  const row = c?.lessons?.find((l) => l.id === lessonId);
+  const canRead = !!user && !!row && (!!c.hasAccess || row.isPreview || row.unlocked);
+  useEffect(() => { if (canRead) recordLesson(c.id, lessonId, 'start'); }, [canRead, c?.id, lessonId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useStudyTimer(c?.id, lessonId, canRead);                // study time: counted only while the student is really active in the lesson
+  const [marked, setMarked] = useState(null);                 // the lesson just completed on this screen
+  const done = marked === lessonId || !!prog?.doneIds.includes(lessonId);
+
   if (course.error) return <p className="text-muted">{t('course.notFound')}</p>;
-  if (!c) return <p className="text-muted">{t('common.loading')}</p>;
+  if (!c) return <LessonPageSkeleton />;
 
   const lessons = c.lessons || [];
   const index = lessons.findIndex((l) => l.id === lessonId);
@@ -46,6 +58,7 @@ export default function LessonPage() {
   const access = !!c.hasAccess;
   const canOpen = (l) => access || l.isPreview || l.unlocked;     // unlocked = bought on its own with tokens
   const open = canOpen(lesson);
+  const free = !!c.isFree || (c.breadcrumb || []).some((b) => b.isFree);   // free course / inside a free group → no price anywhere
   const prev = index > 0 ? lessons[index - 1] : null;
   const next = index < lessons.length - 1 ? lessons[index + 1] : null;
   const lessonLink = (l) => `/courses/${slug}/lessons/${l.id}`;
@@ -67,7 +80,12 @@ export default function LessonPage() {
       )}
 
       <header>
-        <span className="eyebrow">{loc(c, 'title')}</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="eyebrow">{loc(c, 'title')}</span>
+          {free
+            ? <FreeChip>{t('common.free')}</FreeChip>
+            : (lesson.isPreview && !access && <FreeChip>{t('detail.previewTag')}</FreeChip>)}
+        </div>
         <h1 className={kids ? 'text-3xl sm:text-4xl font-bold mt-1.5 leading-tight [text-shadow:0_3px_0_rgba(0,0,0,0.25)]' : 'text-2xl sm:text-3xl font-semibold mt-1.5 leading-snug'}>{lesson.title}</h1>
         {pricing.data?.credit?.active && lesson.creditHours > 0 && <p className="text-xs text-muted-dim mt-1">{t('credit.hoursShort', { n: lesson.creditHours })}</p>}
         {loc(lesson, 'subtitle') && <p className="text-muted-soft mt-2 leading-relaxed">{loc(lesson, 'subtitle')}</p>}
@@ -88,6 +106,14 @@ export default function LessonPage() {
           </div>
         )}
       </div>
+
+      {user && open && (
+        <button type="button" disabled={done} aria-pressed={done}
+          onClick={() => { recordLesson(c.id, lesson.id, 'complete'); setMarked(lesson.id); }}
+          className={`${done ? 'btn-ghost' : 'btn-primary'} justify-center`}>
+          <Icon name="check" size={16} />{done ? t('progress.completed') : t('progress.markComplete')}
+        </button>
+      )}
 
       <nav aria-label={t('course.lessonsTitle')} className="grid grid-cols-2 gap-3">
         {prev

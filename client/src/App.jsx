@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from './api.js';
-import { useI18n } from './i18n/index.jsx';
+import { useAuth, getToken } from './api.js';
+import { PageSkeleton } from './components/Skeleton.jsx';
 import Layout from './components/Layout.jsx';
 import BackButtonHandler from './components/BackButtonHandler.jsx';
 import Login from './pages/Login.jsx';
@@ -36,9 +36,9 @@ import AdminSelfEvals from './pages/admin/SelfEvals.jsx';
 import AdminNews from './pages/admin/News.jsx';
 import LessonEditor from './pages/admin/LessonEditor.jsx';
 
+// While the saved login is being read: a placeholder page, never a blank "Loading…" screen
 function Loading() {
-  const { t } = useI18n();
-  return <div className="p-10 text-muted">{t('common.loading')}</div>;
+  return <PageSkeleton />;
 }
 
 /** Pages that need an account (anything to do with payments or personal data). */
@@ -62,7 +62,8 @@ function RequireAdmin({ children }) {
 
 function Home() {
   const { user } = useAuth();
-  if (user === undefined) return <Loading />;
+  // Signed in before (a login is saved) but the account is not confirmed yet: show the dashboard straight away from the saved copy
+  if (user === undefined) return getToken() ? <Dashboard /> : <Loading />;
   if (!user) return <Navigate to="/catalog" replace />;            // guests start at the catalog (free courses)
   if (user.role === 'admin') return <Navigate to="/admin" replace />;
   return <Dashboard />;

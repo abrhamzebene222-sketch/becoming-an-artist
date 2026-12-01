@@ -1,22 +1,26 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n/index.jsx';
 import Icon from './Icon.jsx';
+import { FreeChip } from './PriceChip.jsx';
 import { courseHref, lessonHref } from '../lib/useSearch.js';
 
 /** One lesson result: icon by lesson type, lesson title, and the course it belongs to. */
 export function LessonRow({ hit, onNavigate }) {
   const { t, loc } = useI18n();
   const icon = hit.kind === 'pdf' ? 'file' : hit.kind === 'video' ? 'play' : 'text';
-  const free = hit.isPreview || hit.courseIsFree;
+  // free course → "Free"; free-preview lesson of a paid course → "Free preview" (never a price)
+  const freeLabel = hit.courseIsFree ? t('search.free') : hit.isPreview ? t('detail.previewTag') : '';
   return (
     <Link to={lessonHref(hit)} onClick={onNavigate}
       className="flex items-start gap-3 rounded-xl px-3 py-2.5 min-h-11 hover:bg-ink text-left">
       <Icon name={icon} size={15} className="text-teal-soft shrink-0 mt-1" />
       <span className="min-w-0 flex-1">
         <span className="block text-sm truncate">{loc(hit, 'title')}</span>
-        <span className="block text-xs text-muted truncate">{loc({ title: hit.courseTitle, titleAm: hit.courseTitleAm }, 'title')}</span>
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="block text-xs text-muted truncate min-w-0">{loc({ title: hit.courseTitle, titleAm: hit.courseTitleAm }, 'title')}</span>
+          {freeLabel && <FreeChip>{freeLabel}</FreeChip>}
+        </span>
       </span>
-      {free && <span className="text-[11px] text-teal-soft shrink-0 mt-0.5">{t('search.free')}</span>}
     </Link>
   );
 }
@@ -30,9 +34,11 @@ export function CourseRow({ hit, onNavigate }) {
       <Icon name="book" size={15} className="text-teal-soft shrink-0 mt-1" />
       <span className="min-w-0 flex-1">
         <span className="block text-sm truncate">{loc(hit, 'title')}</span>
-        {hit.path?.length > 0 && <span className="block text-xs text-muted truncate">{hit.path.map((p) => loc(p, 'title')).join(' › ')}</span>}
+        <span className="flex items-center gap-2 min-w-0">
+          {hit.path?.length > 0 && <span className="block text-xs text-muted truncate min-w-0">{hit.path.map((p) => loc(p, 'title')).join(' › ')}</span>}
+          {hit.isFree && <FreeChip>{t('common.free')}</FreeChip>}
+        </span>
       </span>
-      {hit.isFree && <span className="text-[11px] text-teal-soft shrink-0 mt-0.5">{t('common.free')}</span>}
     </Link>
   );
 }

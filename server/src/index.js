@@ -14,6 +14,7 @@ import catalogRoutes from './routes/catalog.js';
 import mediaRoutes from './routes/media.js';
 import teacherRoutes from './routes/teachers.js';
 import adminRoutes from './routes/admin.js';
+import progressRoutes from './routes/progress.js';
 import studentRoutes from './routes/student.js';
 import adminGrowthRoutes from './routes/adminGrowth.js';
 import growthRoutes from './routes/growth.js';
@@ -63,6 +64,7 @@ app.use('/api/admin', adminGrowthRoutes);
 app.use('/api', newsRoutes);
 app.use('/api', growthRoutes);
 app.use('/api', assignmentRoutes);
+app.use('/api', progressRoutes);
 app.use('/api', studentRoutes);
 app.use('/api', (req, res) => res.status(404).json({ error: msg(req, 'notFound') }));
 

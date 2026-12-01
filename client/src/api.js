@@ -72,6 +72,30 @@ function bindServiceWorker() {
 }
 function onApiEvent(fn) { bindServiceWorker(); apiListeners.add(fn); return () => apiListeners.delete(fn); }
 
+// How many background refreshes (useApi) are running right now — the small "Syncing…" label at the top listens to this.
+let busy = 0;
+const busyListeners = new Set();
+const busyChange = (d) => { busy = Math.max(0, busy + d); busyListeners.forEach((fn) => fn(busy)); };
+export const getBusy = () => busy;
+export function onBusyChange(fn) { busyListeners.add(fn); return () => busyListeners.delete(fn); }
+
+// ---------- The signed-in student, remembered on the device ----------
+// So the app can open straight into the dashboard (no blank "Loading…") and still knows who you are offline.
+// Admins are never remembered: their pages keep waiting for the server to confirm the role. Wiped on sign-out with the rest (forgetPrivate).
+const USER_KEY = `${SYNC_PREFIX}user`;
+function readCachedUser() {
+  try {
+    const v = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+    return v && v.scope === cacheScope() && v.user && v.user.role !== 'admin' ? v.user : null;
+  } catch { return null; }
+}
+function rememberUser(u) {
+  try {
+    if (u && u.role !== 'admin') localStorage.setItem(USER_KEY, JSON.stringify({ scope: cacheScope(), user: u }));
+    else localStorage.removeItem(USER_KEY);
+  } catch { /* storage full or private mode */ }
+}
+
 // cache: 'no-cache' = ask the server first (after a purchase…); 'force-cache' = the saved copy only (used right after the service worker says it changed)
 export async function api(path, { method = 'GET', body, form, cache } = {}) {
   const headers = { 'Accept-Language': getLang() };
@@ -114,7 +138,8 @@ export function useApi(path, deps = []) {
   const pull = useCallback((fresh, cache) => {
     const key = memKey(path);
     const id = ++seq.current;
-    return api(path, cache ? { cache } : fresh ? { cache: 'no-cache' } : {}).then((data) => {
+    busyChange(1);
+    return api(path, cache ? { cache } : fresh ? { cache: 'no-cache' } : {}).finally(() => busyChange(-1)).then((data) => {
       if (id !== seq.current) return;
       const json = JSON.stringify(data);
       if (instant && (key.startsWith('public|') || key.startsWith(`${cacheScope()}|`))) memSet(key, data, json); // never store after the login changed
@@ -173,12 +198,18 @@ const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(undefined); // undefined = still checking, null = guest
+  // undefined = still checking, null = guest. A student who used the app before starts with the saved account (checked with the server right after).
+  const [user, setUserState] = useState(() => (getToken() ? (readCachedUser() ?? undefined) : null));
+  const setUser = (u) => { rememberUser(u); setUserState(u); };
   const refresh = useCallback(() => {
-    if (!getToken()) { tellServiceWorker({ type: 'clear-private' }); setUser(null); return Promise.resolve(null); } // a guest: nothing private may be left from an earlier user
+    if (!getToken()) { tellServiceWorker({ type: 'clear-private' }); setUserState(null); return Promise.resolve(null); } // a guest: nothing private may be left from an earlier user
     // Role always comes fresh from the server, so a role changed in MongoDB applies on reload
-    return api('/auth/me').then((u) => { setUser(u); return u; })
-      .catch((e) => { if (e.status === 401) { setToken(null); setUser(null); } else setUser(null); return null; });
+    return api('/auth/me').then((u) => { rememberUser(u); setUserState(u); return u; })
+      .catch((e) => {
+        if (e.status === 401) { setToken(null); setUserState(null); }
+        else setUserState((prev) => (prev === undefined ? null : prev)); // offline or server trouble: keep the saved account instead of logging the screen out
+        return null;
+      });
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
   const signIn = async (mode, payload) => {

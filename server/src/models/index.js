@@ -103,6 +103,7 @@ const BlockSchema = new Schema({
   textAm: String,
   image: MediaSchema,        // image blocks, and the optional picture of a step
   caption: String,
+  imageTitle: String,        // admin-written part of the picture name; students see "Image N — {imageTitle}"
   youtubeUrl: String,
   variant: { type: String, enum: ['tip', 'warning'] }, // callout only
 });
@@ -407,7 +408,7 @@ export const RewardTicket = model('RewardTicket', RewardTicketSchema);
 const CreditTransactionSchema = new Schema({
   user: ref('User', true),
   amountEtb: { type: Number, required: true },  // + earned / bought, − spent
-  reason: { type: String, enum: ['referral_reward', 'unlock_course', 'unlock_group', 'unlock_lesson', 'unlock_selfeval', 'topup', 'admin'], required: true },
+  reason: { type: String, enum: ['referral_reward', 'unlock_course', 'unlock_group', 'unlock_lesson', 'unlock_selfeval', 'topup', 'admin', 'welcome_gift', 'study_reward'], required: true },
   ticket: ref('RewardTicket'),
   course: ref('Course'),
   category: ref('Category'),
@@ -450,3 +451,40 @@ export const Assignment = model('Assignment', new Schema({
   telegramStatus: { type: String, enum: ['sent', 'failed', 'not_configured'], default: 'not_configured' },
   telegramError: String,
 }, opts()));
+
+// ---------- Learning progress (number 1) ----------
+// One row per student + lesson: started (opened) or completed (the student tapped "Mark complete").
+const LessonProgressSchema = new Schema({
+  user: ref('User', true), course: ref('Course', true), lesson: ref('Lesson', true),
+  status: { type: String, enum: ['started', 'completed'], default: 'started' },
+  startedAt: Date, completedAt: Date, lastOpenedAt: Date,
+}, opts());
+LessonProgressSchema.index({ user: 1, lesson: 1 }, { unique: true });
+LessonProgressSchema.index({ user: 1, course: 1 });
+export const LessonProgress = model('LessonProgress', LessonProgressSchema);
+
+// One row per student + calendar day (the student's own local day, "YYYY-MM-DD") on which they studied. Feeds the daily streak.
+const ActivityDaySchema = new Schema({ user: ref('User', true), day: { type: String, required: true } }, opts());
+ActivityDaySchema.index({ user: 1, day: 1 }, { unique: true });
+export const ActivityDay = model('ActivityDay', ActivityDaySchema);
+
+// ---------- Levels, badges and token rewards (number 2) ----------
+// Active study time per student per day, in seconds. Free and paid courses are counted apart:
+// the small tier counts both, the big tiers count only courses the student paid for or unlocked.
+const StudyDaySchema = new Schema({
+  user: ref('User', true), day: { type: String, required: true },
+  freeSeconds: { type: Number, default: 0, min: 0 }, paidSeconds: { type: Number, default: 0, min: 0 },
+}, opts());
+StudyDaySchema.index({ user: 1, day: 1 }, { unique: true });
+export const StudyDay = model('StudyDay', StudyDaySchema);
+
+// One row per student + reward key ("welcome", "study20", "share25" …). The unique index is what makes every gift and every badge
+// happen exactly once, even after logout / login or a reinstall. celebrated = the student has seen the "Congratulations" message.
+const RewardGrantSchema = new Schema({
+  user: ref('User', true), key: { type: String, required: true },
+  kind: { type: String, enum: ['welcome', 'study', 'share'], required: true },
+  amountEtb: { type: Number, default: 0, min: 0 },
+  celebrated: { type: Boolean, default: false },
+}, opts());
+RewardGrantSchema.index({ user: 1, key: 1 }, { unique: true });
+export const RewardGrant = model('RewardGrant', RewardGrantSchema);

@@ -12,7 +12,6 @@ import { requireAuth } from '../auth.js';
 import { fail } from '../i18n.js';
 import { ah, spendTokens, youtubeId, isAdmin, creditConfig, selfEvalPriceOf } from '../lib.js';
 import { searchAll, isSearchable } from '../search.js';
-import { labelBases } from '../imageLabels.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -127,15 +126,13 @@ router.get('/:id', ah(async (req, res) => {
   }
   const lesson = await Lesson.findById(e.lesson, 'title titleAm course').lean();
   const course = lesson ? await Course.findById(lesson.course, 'title titleAm slug').lean() : null;
-  const labels = lesson ? await labelBases(lesson, { selfEval: true }) : { labelBase: '', labelBaseAm: '' };
   res.set('Cache-Control', 'private, no-cache'); // the service worker keeps its own offline copy
   res.json({
     id: String(e._id), lessonId: String(e.lesson),
     title: lesson?.title || '', titleAm: lesson?.titleAm || '',
     courseTitle: course?.title || '', courseTitleAm: course?.titleAm || '', courseSlug: course?.slug || '',
-    labelBase: labels.labelBase, labelBaseAm: labels.labelBaseAm,
     blocks: (e.blocks || []).filter((b) => b.type !== 'imageHint').map((b) => ({ // admin-only picture hints never reach students
-      id: String(b._id), type: b.type, text: b.text || '', textAm: b.textAm || '', caption: b.caption || '',
+      id: String(b._id), type: b.type, text: b.text || '', textAm: b.textAm || '', caption: b.caption || '', imageTitle: b.imageTitle || '',
       imageUrl: b.image?.url || '', variant: b.variant || '',
       youtubeId: b.type === 'youtube' ? youtubeId(b.youtubeUrl) : '',
     })),

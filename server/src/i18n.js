@@ -21,6 +21,7 @@ const MESSAGES = {
   accountMissing: ['Account not found.', 'መለያው አልተገኘም።'],
   courseNotFound: ['Course not found.', 'ኮርሱ አልተገኘም።'],
   lessonNotFound: ['Lesson not found.', 'ትምህርቱ አልተገኘም።'],
+  progressInvalid: ['The progress update was not valid.', 'የሂደት ማሻሻያው ትክክል አይደለም።'],
   newsNotFound: ['News item not found.', 'ዜናው አልተገኘም።'],
   newsFields: ['A news title is required.', 'የዜና ርዕስ ያስፈልጋል።'],
   exportBlocksOnly: ['Only text lessons can be exported. Video and PDF lessons have no text to export.', 'መላክ የሚቻለው የጽሑፍ ትምህርት ብቻ ነው። የቪዲዮ እና PDF ትምህርቶች የሚላክ ጽሑፍ የላቸውም።'],

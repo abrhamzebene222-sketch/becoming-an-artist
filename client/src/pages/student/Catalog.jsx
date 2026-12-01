@@ -8,9 +8,11 @@ import PromoBoard from '../../components/PromoBoard.jsx';
 import GroupPurchase from '../../components/GroupPurchase.jsx';
 import useTelegramShare from '../../components/TelegramShare.jsx';
 import Icon from '../../components/Icon.jsx';
+import { FreeChip } from '../../components/PriceChip.jsx';
 import { LessonRow } from '../../components/SearchHits.jsx';
 import useSearch from '../../lib/useSearch.js';
 import { KIDS_SLUG } from '../../lib/useKidsTheme.js';
+import { CatalogSkeleton } from '../../components/Skeleton.jsx';
 
 export default function Catalog() {
   const { t } = useI18n();
@@ -102,6 +104,8 @@ export default function Catalog() {
         <p className="text-muted">{t('catalog.noMatch', { q })} {user && <Link to="/request">{t('catalog.requestIt')}</Link>}</p>
       )}
 
+      {!catalog.data && !catalog.error && <CatalogSkeleton />}
+
       {groups.map((cat, i) => {
         const isExpanded = expandedGroups.has(cat.id);
         const hasSubChildren = cat.children && cat.children.length > 0;
@@ -130,7 +134,7 @@ export default function Catalog() {
                   {hasOwnCourses && (
                     <div className={`grid sm:grid-cols-2 xl:grid-cols-4 gap-4 ${kids ? 'kids-rainbow kids-pop-in' : ''}`}>
                       {cat.ownCourses.map((c) => (
-                        <CourseCard key={c.id} kids={kids} course={c} owned={ctx.subscribed || ownedGroups.has(cat.id) || ctx.ownedIds.has(c.id)} />
+                        <CourseCard key={c.id} kids={kids} course={c} free={!!cat.isFree} owned={ctx.subscribed || ownedGroups.has(cat.id) || ctx.ownedIds.has(c.id)} />
                       ))}
                     </div>
                   )}
@@ -142,6 +146,7 @@ export default function Catalog() {
                           node={ch} 
                           depth={1} 
                           {...kctx} 
+                          freeAbove={!!cat.isFree}
                           ownedGroups={ownedGroups.has(cat.id) ? new Set([...ownedGroups, ch.id]) : ownedGroups} 
                         />
                       ))}
@@ -165,14 +170,21 @@ export default function Catalog() {
   );
 }
 
-function GroupBadge({ node, ownedGroups, subscribed, onBuy }) {
+/**
+ * Small status / price pill for a group.
+ *  - free group (or inside a free group) → just "Free", never a price
+ *  - owned → small "Unlocked" pill
+ *  - otherwise a compact, quiet "Buy the whole group · 75 ETB" pill (it never grows into a big button)
+ */
+function GroupBadge({ node, ownedGroups, subscribed, onBuy, freeAbove }) {
   const { t } = useI18n();
-  if (node.isFree) return <span className="rounded-full bg-teal text-[#0B1312] px-3 py-1 text-xs font-bold">{t('common.free')}</span>;
-  if (ownedGroups.has(node.id) || subscribed) return <span className="rounded-full bg-teal-active text-mint px-3 py-1 text-xs font-semibold">✓ {t('detail.unlocked')}</span>;
+  if (node.isFree || freeAbove) return <FreeChip>{t('common.free')}</FreeChip>;
+  if (ownedGroups.has(node.id) || subscribed) return <span className="inline-flex items-center rounded-full bg-teal-active/70 text-mint px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap shrink-0">✓ {t('detail.unlocked')}</span>;
   if (!node.groupPriceEtb) return null;
   return (
-    <button type="button" onClick={() => onBuy(node)} className="btn-primary py-2 px-3.5 text-sm">
-      <Icon name="lock" size={14} />{t('detail.buyGroup')} · {etb(node.groupPriceEtb)}
+    <button type="button" onClick={() => onBuy(node)}
+      className="inline-flex items-center gap-1 rounded-full border border-teal/50 bg-ink/80 hover:border-teal hover:text-mint px-2.5 py-1 min-h-7 text-[11px] leading-4 font-medium text-teal-soft whitespace-nowrap shrink-0 transition-colors">
+      <Icon name="lock" size={11} />{t('detail.buyGroup')} · {etb(node.groupPriceEtb)}
     </button>
   );
 }
@@ -188,11 +200,13 @@ function SubGroup({ node, depth, ...ctx }) {
   const hasOwnCourses = node.ownCourses && node.ownCourses.length > 0;
 
   const kids = !!ctx.kids;
+  const freeHere = !!(ctx.freeAbove || node.isFree);   // this group, or a group above it, is free
   return (
     <section className={kids ? 'kids-card' : 'rounded-xl border border-line bg-ink-panel/40'} aria-labelledby={`${id}-h`}>
-      <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
+      {/* Title first. The title keeps at least 14rem; if the price pill does not fit beside it, the pill drops to its own row below. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3 sm:p-4">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={id}
-          className="flex items-center gap-2 text-left flex-1 min-w-0 min-h-11 hover:text-mint transition-colors">
+          className="flex items-center gap-2 text-left flex-1 basis-[14rem] min-w-0 min-h-11 hover:text-mint transition-colors">
           {kids ? (
             <span className={`w-9 h-9 rounded-full grid place-items-center shrink-0 bg-[rgb(var(--k))] text-[#2A1458] transition-transform duration-300 ${open ? 'rotate-90' : ''}`}>
               <Icon name="chevronRight" size={18} />
@@ -201,14 +215,14 @@ function SubGroup({ node, depth, ...ctx }) {
             <Icon name={open ? 'chevronDown' : 'chevronRight'} size={18} className="text-teal-soft shrink-0" />
           )}
           <span className="min-w-0">
-            <span id={`${id}-h`} className={`block font-semibold truncate ${kids ? 'font-kids text-lg' : ''}`}>{loc(node, 'title')}</span>
+            <span id={`${id}-h`} className={`block font-semibold line-clamp-2 break-words ${kids ? 'font-kids text-lg' : ''}`}>{loc(node, 'title')}</span>
             <span className="block text-xs text-muted">
               {t('explorer.courses', { n: node.courses?.length || node.ownCourses?.length || 0 })}
               {hasSubChildren ? ` · ${t('explorer.subgroups', { n: node.children.length })}` : ''}
             </span>
           </span>
         </button>
-        <GroupBadge node={node} {...ctx} />
+        <div className="min-w-0 max-w-full pl-7 sm:pl-0"><GroupBadge node={node} {...ctx} /></div>
       </div>
       
       {open && (
@@ -218,7 +232,7 @@ function SubGroup({ node, depth, ...ctx }) {
           {hasOwnCourses && (
             <div className={`grid sm:grid-cols-2 xl:grid-cols-4 gap-4 ${kids ? 'kids-rainbow kids-pop-in' : ''}`}>
               {node.ownCourses.map((c) => (
-                <CourseCard key={c.id} kids={kids} course={c} owned={ctx.subscribed || ctx.ownedGroups.has(node.id) || ctx.ownedIds.has(c.id)} />
+                <CourseCard key={c.id} kids={kids} course={c} free={freeHere} owned={ctx.subscribed || ctx.ownedGroups.has(node.id) || ctx.ownedIds.has(c.id)} />
               ))}
             </div>
           )}
@@ -231,6 +245,7 @@ function SubGroup({ node, depth, ...ctx }) {
                   node={childSub} 
                   depth={depth + 1} 
                   {...ctx} 
+                  freeAbove={freeHere}
                   ownedGroups={ctx.ownedGroups.has(node.id) ? new Set([...ctx.ownedGroups, childSub.id]) : ctx.ownedGroups} 
                 />
               ))}

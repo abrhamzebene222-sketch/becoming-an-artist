@@ -1,58 +1,93 @@
-// L001 — The Four-Step Critique: Describe, Analyze, Interpret, Judge
-// Looking & Critique › Learning to See › Looking & Critique: Analyzing a Drawing
-
+// FILE: server/src/data/lessons/ch01/L001-the-four-step-critique-describe-analyze-interpret-judge.js
 export default {
   slot: 'L001',
   course: 'drawing-fundamentals--looking-and-critique--learning-to-see--looking-and-critique-analyzing-a-drawing',
   title: "The Four-Step Critique: Describe, Analyze, Interpret, Judge",
-  titleAm: "አራት-ደረጃ ግምገማ: መግለጽ, መተንተን, መተርጎም, መፍረድ",
-  creditHours: 1,
+  creditHours: 1.5,
   blocks: [
-      {
-        "type": "heading",
-        "text": "Critique is a sequence, not a verdict",
-        "textAm": "ግምገማ ቅደም ተከተል ነው፣ ፍርድ አይደለም"
-      },
-      {
-        "type": "text",
-        "text": "Describe before you judge. Name the subject, the format, the medium and the marks you can actually see. Most beginner critiques collapse because the student jumps straight to \"I like it\" or \"it is bad\" without ever having described the page in front of them.",
-        "textAm": "ከመፍረድ በፊት ይግለጹ። ርዕሱን፣ ቅርጸቱን፣ መሣሪያውንና በእውነት የሚታዩትን ምልክቶች ይሰይሙ። የጀማሪዎች ግምገማ የሚፈርሰው በገጹ ላይ ያለውን ሳይገልጹ \"ወደድኩት\" ወይም \"መጥፎ ነው\" ሲሉ ብቻ ነው።"
-      },
-      {
-        "type": "heading",
-        "text": "The four steps in order",
-        "textAm": "አራቱ ደረጃዎች በቅደም ተከተል"
-      },
-      {
-        "type": "step",
-        "text": "Describe: what is on the page. No interpretation, no opinion — only what a stranger would also see.",
-        "textAm": "ግለጽ፦ በገጹ ላይ ያለው ምንድን ነው። ትርጉም የለም፣ አስተያየት የለም — ማንኛውም ሰው የሚያየው ብቻ።"
-      },
-      {
-        "type": "step",
-        "text": "Analyse: how it is built. Proportion, value structure, edges, rhythm, and how the eye is led through the page.",
-        "textAm": "ተንትን፦ እንዴት እንደተገነባ። መጠን፣ የብርሃን አወቃቀር፣ ጠርዞች፣ ምት እና ዓይን በገጹ እንዴት እንደሚመራ።"
-      },
-      {
-        "type": "step",
-        "text": "Interpret: what it means or tries to say, and on what evidence from step 2 that reading rests.",
-        "textAm": "ተርጉም፦ ምን ማለት እንደሚፈልግ፣ እና ይህ ንባብ በደረጃ 2 ላይ በምን ማስረጃ እንደሚያረፍ።"
-      },
-      {
-        "type": "step",
-        "text": "Judge: whether it achieves what it set out to do. Only now may you say whether it works.",
-        "textAm": "ፍረድ፦ ዓላማውን ማሳካቱን። አሁን ብቻ ሥራው መሥራቱን መናገር ይችላሉ።"
-      },
-      {
-        "type": "callout",
-        "variant": "tip",
-        "text": "Write all four steps about a master drawing before you write them about your own. The vocabulary arrives faster when the stakes are low.",
-        "textAm": "አራቱን ደረጃዎች ስለ ራስዎ ሥራ ከመጻፍዎ በፊት ስለ አንድ የዋና አርቲስት ስዕል ይጻፉ። ቃላቱ በፍጥነት ይመጣሉ።"
-      },
-      {
-        "type": "youtube",
-        "youtubeUrl": "https://www.youtube.com/watch?v=oul6V6Xj6wI",
-        "caption": "The four steps applied to a single drawing"
-      }
-    ],
+    { type: 'heading', text: "Critique is a way of looking, not a way of complaining", textAm: "ሂስ የአይን አየራረግ ዘዴ ነው እንጂ የማማረሪያ መንገድ አይደለም" },
+    { type: 'text',
+      text: "Most beginners look at a drawing for three seconds and then say \"I like it\" or \"it is bad.\" That is a reaction, not a critique. A critique is a slow, ordered way of looking that turns a reaction into knowledge you can use in your own work. The method you learn here is the one used in studios and art schools, and it has four steps in a fixed order: Describe, Analyze, Interpret, Judge.\nThe order matters. Each step gives the next step evidence to stand on. A judgment that skips the first three steps is only an opinion, and an opinion cannot teach you what to change tomorrow. You will use the same four steps again on master drawings, on a classmate's work, and on your own sheets. Today you learn the method itself and practise it on one drawing.",
+      textAm: "አብዛኞቹ ጀማሪዎች ሥዕልን ለሦስት ሰከንድ ያህል ካዩ በኋላ \"ወድጄዋለሁ\" ወይም \"መጥፎ ነው\" ይላሉ። ይህ ምላሽ እንጂ ሂስ አይደለም። ሂስ ማለት ፈጣን ስሜትን በራስህ ሥራ ልትጠቀምበት ወደምትችል እውቀት የሚቀይር ቀስ ብሎ እና በቅደም ተከተል የሚደረግ የአየራረግ ዘዴ ነው። እዚህ የምትማረው ዘዴ በስቱዲዮዎችና በጥበብ ትምህርት ቤቶች የሚሠራበት ሲሆን አራት ደረጃዎች አሉት፤ እነሱም በተወሰነ ቅደም ተከተል ግለጽ (Describe)፣ ተንትን (Analyze)፣ ተርጉም (Interpret) እና ገምግም (Judge) ናቸው።\nቅደም ተከተሉ ወሳኝ ነው። እያንዳንዱ ደረጃ ለቀጣዩ ደረጃ የሚደገፍበት ማስረጃ ይሰጣል። የመጀመሪያዎቹን ሦስት ደረጃዎች የዘለለ ፍርድ የግል አስተያየት ብቻ ነው፤ የግል አስተያየት ደግሞ ነገ ምን መለወጥ እንዳለብህ ሊያስተምርህ አይችልም። ተመሳሳዩን አራት ደረጃ በታላላቅ ሠዓሊዎች ሥዕሎች፣ በጓደኛህ ሥራ እና በራስህ ሥዕሎች ላይ ደግመህ ትጠቀማለህ። ዛሬ ዘዴውን ራሱን ትማራለህ፤ በአንድ ሥዕል ላይም ትለማመዳለህ።" },
+
+    { type: 'heading', text: "Why the order matters", textAm: "ቅደም ተከተሉ ለምን ወሳኝ ነው" },
+    { type: 'text',
+      text: "Picture two students in front of Albrecht Dürer's drawing \"Praying Hands\" (1508, Albertina Museum, Vienna). The first says, \"Amazing. I love it.\" The second says, \"Two hands pressed palm to palm with the fingers pointing up, and a fold of sleeve at the bottom. The drawing is made with a brush in dark and white on blue paper.\" The first student has a feeling and nothing to carry back to the desk. The second student has noticed the pose, the medium and the tinted paper, and can already try them. (See image 1)",
+      textAm: "ሁለት ተማሪዎች በአልብረክት ዱሬር \"የሚጸልዩ እጆች\" (Praying Hands) ሥዕል ፊት ቆመዋል እንበል (1508፣ አልበርቲና ሙዚየም፣ ቪየና)። የመጀመሪያው \"አስደናቂ ነው፤ በጣም ወድጄዋለሁ\" ይላል። ሁለተኛው ደግሞ \"ሁለት እጆች መዳፍ ለመዳፍ ተጣምረዋል፤ ጣቶቹ ወደ ላይ ይጠቁማሉ፤ ከታች የልብስ እጅጌ እጥፋት አለ። ሥዕሉ በሰማያዊ ወረቀት ላይ በጥቁር እና በነጭ በብሩሽ የተሠራ ነው\" ይላል። የመጀመሪያው ተማሪ ወደ ጠረጴዛው ይዞት የሚመለስ ስሜት እንጂ ሌላ ነገር የለውም። ሁለተኛው ተማሪ ግን አቀማመጡን፣ የሥዕል መሣሪያውን እና ባለቀለሙን ወረቀት አስተውሏል፤ እነዚህንም ወዲያውኑ መሞከር ይችላል። (ምስል 1ን ይመልከቱ)" },
+    { type: 'imageHint',
+      text: "Image 1 — Albrecht Dürer, \"Praying Hands\" (1508), full sheet, public-domain museum image. Show the whole drawing large and clean, with no labels, so students can describe it first. Add a second small panel with a close crop of the fingers and the sleeve edge.",
+      textAm: "ምስል 1 — የአልብረክት ዱሬር \"የሚጸልዩ እጆች\" (1508) ሙሉ ወረቀት፤ ከሙዚየም የተገኘ የሕዝብ ንብረት (public-domain) ምስል። ተማሪዎች በመጀመሪያ እንዲገልጹት ሙሉውን ሥዕል ትልቅ እና ንጹሕ አድርገህ ያለ ምንም ጽሑፍ አሳይ። ሁለተኛ ትንሽ ክፍል ጨምር፤ በዚያም የጣቶቹን እና የእጅጌውን ጠርዝ በቅርበት የተቆረጠ ምስል አሳይ።" },
+    { type: 'text',
+      text: "There is a second reason to wait before judging: judging closes your eyes. The moment you decide a drawing is weak, you stop looking at it, and you miss the exact place where it works. Critique protects you from that by forcing you to gather facts first. It also keeps you fair. You separate what is on the paper (steps one and two) from what you feel about it (steps three and four), so a classmate can see that you are talking about the work and not about the person. The four steps answer four plain questions: What do I see? How is it made? What does it seem to say? How well does it work?",
+      textAm: "ከመፍረድ በፊት መታገስ ሁለተኛም ምክንያት አለው፤ መፍረድ ዓይንህን ይዘጋል። አንድ ሥዕል ደካማ ነው ብለህ በወሰንክበት ቅጽበት መመልከትህን ታቆማለህ፤ ሥዕሉ የሚሠራበትን ትክክለኛ ቦታም ታጣለህ። ሂስ መጀመሪያ እውነታዎችን እንድትሰበስብ በማስገደድ ከዚህ ይጠብቅሃል። ፍትሐዊም ያደርግሃል። በወረቀቱ ላይ ያለውን (ደረጃ አንድ እና ሁለት) ስለ ሥዕሉ ከሚሰማህ ስሜት (ደረጃ ሦስት እና አራት) ትለያለህ፤ ስለዚህ ጓደኛህ ስለ ሰውየው ሳይሆን ስለ ሥራው እየተናገርህ እንደሆነ ይገነዘባል። አራቱ ደረጃዎች አራት ቀላል ጥያቄዎችን ይመልሳሉ፦ ምን አያለሁ? እንዴት ተሠርቷል? ምን የሚል ይመስላል? ምን ያህል በደንብ ይሠራል?" },
+
+    { type: 'heading', text: "Step 1 — Describe: say what is there", textAm: "ደረጃ 1 — ግለጽ፦ ያለውን ተናገር" },
+    { type: 'text',
+      text: "Describing is a neutral inventory. Imagine you are on the phone with a friend who cannot see the drawing, and the friend must be able to sketch it from your words. Name the subject, the medium (pencil, charcoal, ink, brush), the support (white paper, toned paper), the format (vertical or horizontal) and the size if you know it. Then name the marks: thin or thick lines, long or short strokes, hatching, smudging, dots. Then name the tones: very dark, middle gray, white left bare.\nThe rule is no words of value. \"Beautiful,\" \"clumsy,\" \"messy\" and \"powerful\" are judgments and belong to step four. Allowed words are measurable: thin, dark, curved, repeated, overlapping, near the top, about as wide as the sheet. The test is simple: would two honest viewers agree with your sentence? If yes, it is a description.",
+      textAm: "መግለጽ ገለልተኛ የሆነ ዝርዝር መቁጠር ነው። ሥዕሉን ማየት ከማይችል ጓደኛህ ጋር በስልክ እያወራህ እንደሆነ አስብ፤ ጓደኛህም ከቃልህ ተነስቶ ሥዕሉን መሳል መቻል አለበት። ጉዳዩን (subject)፣ የሥዕል መሣሪያውን (እርሳስ፣ ከሰል፣ ቀለም፣ ብሩሽ)፣ የሥዕሉን መሠረት (ነጭ ወረቀት፣ ባለቀለም ወረቀት)፣ ቅርጸቱን (ቁመታዊ ወይም አግድም) እና የሚታወቅ ከሆነ መጠኑን ጥቀስ። ከዚያ ምልክቶቹን ጥቀስ፦ ቀጭን ወይም ወፍራም መስመሮች፣ ረጅም ወይም አጭር ምቶች፣ ሃቺንግ፣ መቀባባት፣ ነጥቦች። ከዚያ የብርሃንና የጨለማ ደረጃዎችን ጥቀስ፦ እጅግ ጥቁር፣ መካከለኛ ግራጫ፣ ባዶ የተተወ ነጭ።\nሕጉ የዋጋ ቃላትን አለመጠቀም ነው። \"ውብ\"፣ \"ግድ የለሽ\"፣ \"ዝብርቅርቅ\" እና \"ኃይለኛ\" የሚሉት ፍርዶች ናቸው፤ የሚገቡት ደረጃ አራት ላይ ነው። የሚፈቀዱት ሊለኩ የሚችሉ ቃላት ናቸው፦ ቀጭን፣ ጨለማ፣ ጥምዝ፣ ተደጋጋሚ፣ እርስ በርስ የተደራረበ፣ ከላይ አጠገብ፣ የወረቀቱን ያህል ስፋት ያለው። ፈተናው ቀላል ነው፤ ሁለት ሐቀኛ ተመልካቾች በዓረፍተ ነገርህ ይስማማሉን? ከተስማሙ መግለጫ ነው።" },
+    { type: 'text',
+      text: "Work in three passes. First pass: one sentence for the whole picture (\"A pencil still life of three pears on a table, on a vertical sheet\"). Second pass: the big parts, moving in one direction, for example top to bottom. Third pass: the small details you almost missed, such as an edge that is lost, a smudge, or a small mark in the corner. Aim for eight to twelve factual sentences in about three minutes.\nThe most common error is smuggling a judgment inside a description: \"a nicely shaded pear.\" Fix it by replacing the judgment with a fact: \"the pear goes from white at the top to dark gray at the base.\" Now your friend on the phone can see it, and you can check it.",
+      textAm: "በሦስት ዙር ሥራ። የመጀመሪያ ዙር፦ ለመላው ሥዕል አንድ ዓረፍተ ነገር (\"በቁመት ወረቀት ላይ በጠረጴዛ ላይ የተቀመጡ የሦስት ፒር ፍሬዎች የእርሳስ ሥዕል\")። ሁለተኛ ዙር፦ ትላልቆቹን ክፍሎች በአንድ አቅጣጫ እየተንቀሳቀስክ፣ ለምሳሌ ከላይ ወደ ታች ግለጽ። ሦስተኛ ዙር፦ ልትዘለው የምትችለውን ትንንሽ ዝርዝሮች ግለጽ፤ ለምሳሌ የጠፋ ጠርዝ፣ መቀባባት ወይም በማዕዘን ላይ ያለ ትንሽ ምልክት። በሦስት ደቂቃ ገደማ ከስምንት እስከ አሥራ ሁለት የእውነታ ዓረፍተ ነገሮች ለመጻፍ ሞክር።\nበጣም የተለመደው ስህተት ፍርድን በመግለጫ ውስጥ መደበቅ ነው፦ \"በደንብ የተጠለለ ፒር።\" መፍትሄው ፍርዱን በእውነታ መተካት ነው፦ \"ፒሩ ከላይ ካለው ነጭ ወደ ታች ወደ ጥቁር ግራጫ ይሄዳል።\" አሁን በስልክ የምታወራው ጓደኛህ ማየት ይችላል፤ አንተም ልትፈትሸው ትችላለህ።" },
+
+    { type: 'heading', text: "Step 2 — Analyze: how the picture is built", textAm: "ደረጃ 2 — ተንትን፦ ሥዕሉ እንዴት እንደተገነባ" },
+    { type: 'text',
+      text: "Analysis is still factual, but now you look at relationships instead of objects. You use the vocabulary of the elements of art (line, shape, form, value, texture, space) and the principles of design (balance, contrast, rhythm, emphasis, proportion, unity). Name where each one happens: \"The darkest value sits under the pears, where they touch the table. The lightest value is the top of the tallest pear.\" Ask where the eye enters the picture, where it travels, and where it rests. A quick thumbnail with arrows showing that path is the best analysis tool you own. (See image 2)",
+      textAm: "ትንተና አሁንም በእውነታ ላይ የተመሠረተ ነው፤ ነገር ግን አሁን ነገሮችን ሳይሆን በነገሮች መካከል ያለውን ግንኙነት ትመለከታለህ። የሥነ ጥበብ ንጥረ ነገሮችን (መስመር፣ ቅርጽ፣ ቅርጽ በጥልቀት (form)፣ ቫልዩ (የብርሃንና የጨለማ ደረጃ)፣ ገጽታ፣ ክፍተት) እና የንድፍ መርሆችን (ሚዛን፣ ንፅፅር፣ ምት፣ ትኩረት፣ ተመጣጣኝነት፣ አንድነት) ቃላት ትጠቀማለህ። እያንዳንዱ የት እንደሚከሰት ጥቀስ፦ \"በጣም ጨለማው ቫልዩ ፒሮቹ ከጠረጴዛው ጋር በሚነካኩበት ከታች ነው። በጣም ብሩሁ ቫልዩ የረጅሙ ፒር ጫፍ ነው።\" ዓይን ወደ ሥዕሉ የት እንደሚገባ፣ የት እንደሚጓዝ እና የት እንደሚያርፍ ጠይቅ። ያንን መንገድ በቀስቶች የሚያሳይ ፈጣን ትንሽ ንድፍ (thumbnail) ያለህ ምርጡ የመተንተኛ መሣሪያ ነው። (ምስል 2ን ይመልከቱ)" },
+    { type: 'imageHint',
+      text: "Image 2 — Diagram, two panels side by side. Left: a simple line drawing of three pears on a table with soft shading. Right: a small thumbnail of the same composition with an arrow showing the eye path from the entry point to the resting point. Labels with leader lines: darkest value, lightest value, focal point, sharp edge, soft edge, empty space. Clean black lines on white, one accent color for the arrows.",
+      textAm: "ምስል 2 — ሁለት ክፍሎች ጎን ለጎን ያሉት ዲያግራም። በግራ፦ በጠረጴዛ ላይ ያሉ የሦስት ፒር ፍሬዎች ቀላል የመስመር ሥዕል ከለስላሳ ጥላ ጋር። በቀኝ፦ ተመሳሳዩ ቅንብር ትንሽ ንድፍ፤ ዓይን ከመግቢያው እስከ ማረፊያው የሚጓዝበትን መንገድ የሚያሳይ ቀስት ያለበት። በመሪ መስመሮች የተያያዙ ጽሑፎች፦ በጣም ጨለማ ቫልዩ፣ በጣም ብሩህ ቫልዩ፣ የትኩረት ማዕከል፣ ሹል ጠርዝ፣ ለስላሳ ጠርዝ፣ ባዶ ክፍተት። በነጭ ላይ ንጹሕ ጥቁር መስመሮች፣ ለቀስቶች አንድ ልዩ ቀለም።" },
+    { type: 'text',
+      text: "Good analysis uses numbers and places, not feelings. \"The group fills about two thirds of the sheet's height.\" \"Edges are sharp on the pear tops and soft where the pears meet the shadow.\" \"The line weight is the same all the way around each pear.\" Run through six quick questions: Where is the darkest dark? Where is the lightest light? Which edges are sharp and which are soft? Where is the largest shape? Where is there empty space? What repeats? Every answer must point to a place you can touch with your finger.",
+      textAm: "ጥሩ ትንተና ስሜትን ሳይሆን ቁጥሮችንና ቦታዎችን ይጠቀማል። \"የፒሮቹ ቡድን የወረቀቱን ቁመት ሁለት ሦስተኛ ያህል ይሞላል።\" \"ጠርዞች በፒሮቹ ጫፍ ላይ ሹል ናቸው፤ ፒሮቹ ጥላውን በሚገናኙበት ደግሞ ለስላሳ ናቸው።\" \"የመስመሩ ውፍረት በእያንዳንዱ ፒር ዙሪያ ሁሉ ተመሳሳይ ነው።\" ስድስት ፈጣን ጥያቄዎችን አልፍ፦ እጅግ ጨለማው የት ነው? እጅግ ብሩሁ የት ነው? የትኞቹ ጠርዞች ሹል ናቸው፣ የትኞቹስ ለስላሳ? ትልቁ ቅርጽ የት ነው? ባዶ ክፍተት የት አለ? ምን ይደገማል? እያንዳንዱ መልስ በጣትህ ልትነካው ወደምትችለው ቦታ መጠቆም አለበት።" },
+
+    { type: 'heading', text: "Step 3 — Interpret: what the picture seems to say", textAm: "ደረጃ 3 — ተርጉም፦ ሥዕሉ ምን የሚል ይመስላል" },
+    { type: 'text',
+      text: "Interpretation proposes a meaning: a mood, an idea, an intention, a story. It is the first step where you are allowed to be personal, but it is not a free guess. Every interpretation uses the evidence from steps one and two, and you say so out loud with the frame \"I read this as ___ because ___.\" For example: \"I read this still life as quiet and enclosed, because the darkest values crowd the edges and the pears sit close together.\" If you cannot finish the sentence after \"because,\" the reading is not ready.\nMore than one reading can be valid. Two viewers may see calm and loneliness in the same drawing, and both can be right if each has evidence. A reading is weak only when no detail supports it.",
+      textAm: "ትርጉም ማለት ስሜትን፣ ሐሳብን፣ ዓላማን ወይም ታሪክን የሚጠቁም አንድ ትርጉም ማቅረብ ነው። የግል አስተያየት የሚፈቀድበት የመጀመሪያው ደረጃ ነው፤ ነገር ግን ዝም ብሎ መገመት አይደለም። እያንዳንዱ ትርጉም ከደረጃ አንድ እና ሁለት የተገኘውን ማስረጃ ይጠቀማል፤ ይህንንም \"ይህን ___ ብዬ አነበዋለሁ፤ ምክንያቱም ___\" በሚለው ቅርጽ ጮክ ብለህ ትናገራለህ። ለምሳሌ፦ \"ይህን ሥዕል ጸጥ ያለና የተከለለ ብዬ አነበዋለሁ፤ ምክንያቱም እጅግ ጨለማ ቫልዩዎቹ ጠርዞችን ይጨናነቃሉ፤ ፒሮቹም እርስ በርስ ተጠግተው ተቀምጠዋል።\" ከ\"ምክንያቱም\" በኋላ ዓረፍተ ነገሩን መጨረስ ካልቻልህ ንባቡ ገና ዝግጁ አይደለም።\nከአንድ በላይ ትክክለኛ ንባብ ሊኖር ይችላል። ሁለት ተመልካቾች በአንድ ሥዕል ውስጥ መረጋጋትንና ብቸኝነትን ሊያዩ ይችላሉ፤ እያንዳንዳቸው ማስረጃ ካላቸው ሁለቱም ትክክል ሊሆኑ ይችላሉ። ንባብ ደካማ የሚሆነው ምንም ዝርዝር የማይደግፈው ሲሆን ብቻ ነው።" },
+    { type: 'text',
+      text: "Useful questions for this step: What mood does the picture create? What does it make most important? What was the maker interested in? Who was it made for, and where would it have been seen? Does the title or the setting change the reading? Be careful with facts. Do not claim things about the artist's life or intentions that you do not know; say \"it seems\" or \"it suggests.\" When a work comes from a religious or cultural tradition, such as an icon made for church use, ask first what the work was made to do and read it with respect for that purpose. You will practise this carefully in later chapters.",
+      textAm: "ለዚህ ደረጃ ጠቃሚ ጥያቄዎች፦ ሥዕሉ ምን ዓይነት ስሜት ይፈጥራል? ከሁሉ የበለጠ አስፈላጊ የሚያደርገው ምንድን ነው? ሠዓሊው የሳበው ነገር ምንድን ነበር? ለማን ተሠርቶ ነበር፣ የት ይታይ ነበር? ርዕሱ ወይም አካባቢው ንባቡን ይለውጠዋል? ስለ እውነታዎች ጠንቃቃ ሁን። ስለ ሠዓሊው ሕይወት ወይም ዓላማ የማታውቀውን ነገር አትናገር፤ \"ይመስላል\" ወይም \"ይጠቁማል\" በል። ሥራው ከሃይማኖታዊ ወይም ከባህላዊ ትውፊት የመጣ ሲሆን፣ ለምሳሌ ለቤተ ክርስቲያን አገልግሎት የተሠራ ሥዕል (አዶ)፣ መጀመሪያ ሥራው ምን ለማድረግ እንደተሠራ ጠይቅ፤ ለዚያ ዓላማም በአክብሮት አንብበው። ይህንን በኋላ ምዕራፎች በጥንቃቄ ትለማመዳለህ።" },
+
+    { type: 'heading', text: "Step 4 — Judge: how well it works", textAm: "ደረጃ 4 — ገምግም፦ ምን ያህል በደንብ እንደሚሠራ" },
+    { type: 'text',
+      text: "Judgment decides how successful the work is, and why. The standard comes from the drawing's own goal. If it is a study of volume, ask whether the forms look solid. If it is a fast expressive sketch, ask whether it has energy. Use this sentence frame: \"The drawing succeeds at ___ because ___. It is weaker at ___ because ___.\" Every judgment needs at least one strength and one weakness, and every reason must point back to something you found in steps one, two or three. \"I don't like pears\" is taste, not judgment.\nA judgment that stops at the verdict is half finished. Finish it with an action: \"Next time I will vary the line weight so the pears do not look flat.\" That last sentence is what turns critique into progress, and it is the sentence you carry back to your own desk. Always judge the drawing, never the person who made it. (See image 3)",
+      textAm: "ፍርድ ሥራው ምን ያህል የተሳካ እንደሆነና ለምን እንደሆነ ይወስናል። መመዘኛው የሚመጣው ከሥዕሉ የራሱ ዓላማ ነው። የቅርጽ ጥልቀት (volume) ጥናት ከሆነ ቅርጾቹ ጠንካራ ሆነው ይታያሉ ወይ ብለህ ጠይቅ። ፈጣን ስሜት ገላጭ ንድፍ ከሆነ ሕይወት ወይም ጉልበት አለው ወይ ብለህ ጠይቅ። ይህንን የዓረፍተ ነገር ቅርጽ ተጠቀም፦ \"ሥዕሉ ___ ላይ ተሳክቶለታል፤ ምክንያቱም ___። ___ ላይ ደካማ ነው፤ ምክንያቱም ___።\" እያንዳንዱ ፍርድ ቢያንስ አንድ ጥንካሬ እና አንድ ድክመት ያስፈልገዋል፤ እያንዳንዱ ምክንያትም በደረጃ አንድ፣ ሁለት ወይም ሦስት ላገኘኸው ነገር መጠቆም አለበት። \"ፒር አልወድም\" የግል ምርጫ ነው እንጂ ፍርድ አይደለም።\nበውሳኔ ብቻ የሚቆም ፍርድ ግማሽ ብቻ የተጠናቀቀ ነው። በተግባር አጠናቅቀው፦ \"በሚቀጥለው ጊዜ ፒሮቹ ጠፍጣፋ እንዳይመስሉ የመስመር ውፍረትን እለዋውጣለሁ።\" ሂስን ወደ እድገት የሚቀይረው ያ የመጨረሻ ዓረፍተ ነገር ነው፤ ወደ ራስህ ጠረጴዛ ይዘኸው የምትመለሰውም እሱ ነው። ሁልጊዜ የምትገመግመው ሥዕሉን ነው እንጂ የሠራውን ሰው አይደለም። (ምስል 3ን ይመልከቱ)" },
+    { type: 'imageHint',
+      text: "Image 3 — Diagram of a four-rung ladder, bottom to top: Describe, Analyze, Interpret, Judge. Next to each rung put one short example sentence in a speech bubble (for example, \"Three pears on a table, pencil on white paper\" next to Describe, and \"Next time I will vary the line weight\" next to Judge). Add a small side note: facts at the bottom, opinions at the top. Flat style, four calm colors, large readable type.",
+      textAm: "ምስል 3 — የአራት እርከን መሰላል ዲያግራም፣ ከታች ወደ ላይ፦ ግለጽ፣ ተንትን፣ ተርጉም፣ ገምግም። ከእያንዳንዱ እርከን ጎን በንግግር አረፋ ውስጥ አንድ አጭር ምሳሌ ዓረፍተ ነገር አስቀምጥ (ለምሳሌ ከ\"ግለጽ\" ጎን \"በጠረጴዛ ላይ ሦስት ፒሮች፣ በነጭ ወረቀት ላይ እርሳስ\"፤ ከ\"ገምግም\" ጎን \"በሚቀጥለው ጊዜ የመስመር ውፍረትን እለዋውጣለሁ\")። ትንሽ የጎን ማስታወሻ ጨምር፦ እውነታዎች ከታች፣ አስተያየቶች ከላይ። ጠፍጣፋ ዘይቤ፣ አራት የተረጋጉ ቀለሞች፣ ትልቅ ሊነበብ የሚችል ጽሑፍ።" },
+
+    { type: 'heading', text: "One drawing, four paragraphs", textAm: "አንድ ሥዕል፣ አራት አንቀጾች" },
+    { type: 'text',
+      text: "Here is a complete short critique of an imaginary student drawing, so you can hear how the steps sound.\nDescribe: \"Pencil on white paper, vertical sheet. Three pears stand on a flat table. The tallest pear is in the center and two smaller pears lean against its left side. A gray shape sits behind them.\"\nAnalyze: \"The darkest value is under the pears, where they touch the table. The lightest value is the top of the tallest pear. Edges are sharp at the tops and soft at the base. The group fills about two thirds of the sheet's height. Every outline has the same thickness.\"\nInterpret: \"I read this as a calm, still moment, because the heavy shadow and the pears crowded together make the group feel stable.\"\nJudge: \"The drawing succeeds at showing weight, because the shadow is darkest exactly where the pears meet the table. It is weaker at showing roundness, because the equal outline makes the pears look flat. Next time I will thicken the line on the shadow side and thin it on the light side.\"",
+      textAm: "እርከኖቹ በተግባር እንዴት እንደሚሰሙ እንድትሰማ፣ ለአንድ ምናባዊ የተማሪ ሥዕል ሙሉ አጭር ሂስ እነሆ።\nግለጽ፦ \"በነጭ ወረቀት ላይ እርሳስ፣ ቁመታዊ ወረቀት። ሦስት ፒሮች በጠፍጣፋ ጠረጴዛ ላይ ቆመዋል። ረጅሙ ፒር መሃል ላይ ነው፤ ሁለት ትናንሽ ፒሮች በግራ ጎኑ ተደግፈዋል። ከኋላቸው ግራጫ ቅርጽ አለ።\"\nተንትን፦ \"እጅግ ጨለማው ቫልዩ ፒሮቹ ከጠረጴዛው ጋር በሚነካኩበት ከታች ነው። እጅግ ብሩሁ ቫልዩ የረጅሙ ፒር ጫፍ ነው። ጠርዞች በጫፎቹ ላይ ሹል ሲሆኑ በመሠረቱ ላይ ለስላሳ ናቸው። ቡድኑ የወረቀቱን ቁመት ሁለት ሦስተኛ ያህል ይሞላል። እያንዳንዱ ዙሪያ መስመር ተመሳሳይ ውፍረት አለው።\"\nተርጉም፦ \"ይህን ረጋ ያለ እና የቆመ ቅጽበት ብዬ አነበዋለሁ፤ ምክንያቱም ከባዱ ጥላ እና እርስ በርስ የተጠጋጉት ፒሮች ቡድኑን የተረጋጋ እንዲመስል ያደርጉታል።\"\nገምግም፦ \"ሥዕሉ ክብደትን በማሳየት ተሳክቶለታል፤ ምክንያቱም ጥላው በትክክል ፒሮቹ ከጠረጴዛው ጋር በሚገናኙበት እጅግ ጨለማ ነው። ክብነትን በማሳየት ደካማ ነው፤ ምክንያቱም እኩል የሆነው ዙሪያ መስመር ፒሮቹን ጠፍጣፋ ያስመስላቸዋል። በሚቀጥለው ጊዜ በጥላው በኩል መስመሩን አወፍራለሁ፤ በብርሃኑ በኩል ደግሞ አቀጥነዋለሁ።\"" },
+
+    { type: 'heading', text: "Look and think", textAm: "ተመልከት እና አስብ" },
+    { type: 'step',
+      text: "Open a clear image of Dürer's \"Praying Hands.\" Set a timer for three minutes and write eight sentences that only describe: subject, medium, paper, marks, tones. Then underline every word that carries a value (\"beautiful,\" \"skillful,\" \"strong\") and replace it with a fact you can measure.",
+      textAm: "የዱሬርን \"የሚጸልዩ እጆች\" ግልጽ ምስል ክፈት። ለሦስት ደቂቃ ሰዓት ቆጣሪ አስቀምጥ፤ መግለጽ ብቻ የሚያደርጉ ስምንት ዓረፍተ ነገሮችን ጻፍ፦ ጉዳይ፣ የሥዕል መሣሪያ፣ ወረቀት፣ ምልክቶች፣ የብርሃንና የጨለማ ደረጃዎች። ከዚያ ዋጋ የሚሸከም ቃል ሁሉ (\"ውብ\"፣ \"ብልሃተኛ\"፣ \"ጠንካራ\") ሥር አስምር፤ ልትለካው በምትችለው እውነታ ተካው።" },
+    { type: 'step',
+      text: "Analyze in five sentences. Name the darkest and lightest areas, which edges are sharp or soft, and where your eye enters and rests. Draw a thumbnail about 8 by 6 cm with an arrow for the eye path. Check: can you point to every sentence on the drawing with your finger?",
+      textAm: "በአምስት ዓረፍተ ነገሮች ተንትን። እጅግ ጨለማውንና እጅግ ብሩሁን ቦታ፣ የትኞቹ ጠርዞች ሹል ወይም ለስላሳ እንደሆኑ፣ እና ዓይንህ የት እንደሚገባና እንደሚያርፍ ጥቀስ። ወደ 8 በ 6 ሴ.ሜ የሚሆን ትንሽ ንድፍ (thumbnail) ሳል፤ ለዓይን መንገዱ ቀስት አስቀምጥ። ፈትሽ፦ ከያንዳንዱ ዓረፍተ ነገር ጋር የሚዛመደውን ቦታ በሥዕሉ ላይ በጣትህ መጠቆም ትችላለህ?" },
+    { type: 'step',
+      text: "Interpret with two different readings. Start each with \"I read this as ___ because ___.\" Each reading must name one detail from your description or analysis. If one of them has no detail behind it, rewrite it or delete it.",
+      textAm: "በሁለት የተለያዩ ንባቦች ተርጉም። እያንዳንዱን \"ይህን ___ ብዬ አነበዋለሁ፤ ምክንያቱም ___\" ብለህ ጀምር። እያንዳንዱ ንባብ ከመግለጫህ ወይም ከትንተናህ አንድ ዝርዝር መጥቀስ አለበት። ከእነሱ አንዱ የሚደግፈው ዝርዝር ከሌለው እንደገና ጻፈው ወይም ሰርዘው።" },
+    { type: 'step',
+      text: "Judge with the frame: one strength with a reason, one weakness with a reason, and one \"next time in my own drawing I will…\" sentence. Then read your four paragraphs and mark any sentence that sits in the wrong step. A value word hiding in step one or a fact missing from step four are the usual mistakes.",
+      textAm: "በቅርጹ ገምግም፦ አንድ ጥንካሬ ከምክንያት ጋር፣ አንድ ድክመት ከምክንያት ጋር፣ እና አንድ \"በሚቀጥለው ጊዜ በራሴ ሥዕል ___ አደርጋለሁ\" የሚል ዓረፍተ ነገር። ከዚያ አራቱን አንቀጾችህን አንብብ፤ በተሳሳተ ደረጃ የተቀመጠ ዓረፍተ ነገር ካለ ምልክት አድርግበት። በደረጃ አንድ ውስጥ የተደበቀ የዋጋ ቃል ወይም በደረጃ አራት የጎደለ እውነታ የተለመዱ ስህተቶች ናቸው።" },
+
+    { type: 'callout', variant: 'tip',
+      text: "Write the four labels (Describe, Analyze, Interpret, Judge) at the top of a page in your notebook before you start, and give each about three minutes. A timer keeps you from rushing to the judgment, which is the step everyone wants to do first.",
+      textAm: "ከመጀመርህ በፊት አራቱን ርዕሶች (ግለጽ፣ ተንትን፣ ተርጉም፣ ገምግም) በደብተርህ ገጽ ላይኛው ክፍል ጻፍ፤ ለእያንዳንዱም ሦስት ደቂቃ ያህል ስጥ። ሰዓት ቆጣሪ ሁሉም መጀመሪያ ማድረግ ወደሚፈልገው ወደ ፍርዱ እንዳትቸኩል ይጠብቅሃል።" },
+    { type: 'callout', variant: 'tip',
+      text: "Say your critique out loud to a friend or to yourself. A sentence that sounds like an opinion when spoken (\"it's a bit weak\") usually belongs in step four and needs a reason. Spoken critique also trains the vocabulary you will use in group critiques later.",
+      textAm: "ሂስህን ለጓደኛህ ወይም ለራስህ ጮክ ብለህ ተናገር። በንግግር ሲሰማ አስተያየት የሚመስል ዓረፍተ ነገር (\"ትንሽ ደካማ ነው\") አብዛኛውን ጊዜ የደረጃ አራት ነው፤ ምክንያትም ያስፈልገዋል። የቃል ሂስ በኋላ በቡድን ሂስ ላይ የምትጠቀምበትን ቃላት ያሠለጥናል።" },
+
+    { type: 'heading', text: "Evaluation and Expected Deliverables", textAm: "ግምገማ እና የሚጠበቁ ውጤቶች" },
+    { type: 'text',
+      text: "Expected deliverables:\n• One written critique of about 250–300 words (one page, handwritten or typed) with four labeled paragraphs: Describe, Analyze, Interpret, Judge. Use Dürer's \"Praying Hands\" or one drawing of your own.\n• One thumbnail sketch of the composition, about 8 × 6 cm, with an arrow for the eye path.\n• One closing sentence: \"Next time in my own drawing I will…\"\n• Submit a clear photo or scan of the page and the thumbnail.",
+      textAm: "የሚጠበቁ ውጤቶች፦\n• ወደ 250–300 ቃላት የሚሆን አንድ የጽሑፍ ሂስ (አንድ ገጽ፣ በእጅ ወይም በታይፕ) ከአራት ርዕስ ያላቸው አንቀጾች ጋር፦ ግለጽ፣ ተንትን፣ ተርጉም፣ ገምግም። የዱሬርን \"የሚጸልዩ እጆች\" ወይም የራስህን አንድ ሥዕል ተጠቀም።\n• የቅንብሩ አንድ ትንሽ ንድፍ (thumbnail)፣ ወደ 8 × 6 ሴ.ሜ፣ ከዓይን መንገድ ቀስት ጋር።\n• አንድ የማጠቃለያ ዓረፍተ ነገር፦ \"በሚቀጥለው ጊዜ በራሴ ሥዕል ___ አደርጋለሁ።\"\n• የገጹንና የንድፉን ግልጽ ፎቶ ወይም ስካን አስገባ።" },
+    { type: 'text',
+      text: "Evaluation (total 100%):\n• Understanding of the critique method — 30% — each step is in the right paragraph, in the right order, and does its own job\n• Description and analysis — 30% — specific, measurable facts with no value words; places the eye can find\n• Interpretation backed by evidence — 20% — readings use \"I read this as… because…\" and name a real detail\n• Judgment with reasons — 20% — one strength, one weakness, each explained, plus a clear next action\nTotal: 100%",
+      textAm: "ግምገማ (ጠቅላላ 100%)፦\n• የሂስ ዘዴ ግንዛቤ — 30% — እያንዳንዱ ደረጃ በትክክለኛው አንቀጽ፣ በትክክለኛው ቅደም ተከተል ይገኛል፤ የራሱንም ሥራ ይሠራል\n• መግለጽ እና መተንተን — 30% — ልዩ የሆኑ ሊለኩ የሚችሉ እውነታዎች፤ የዋጋ ቃላት የሌሉበት፤ ዓይን ሊያገኘው የሚችል ቦታ የጠቆመ\n• በማስረጃ የተደገፈ ትርጉም — 20% — ንባቦች \"ይህን ___ ብዬ አነበዋለሁ፤ ምክንያቱም ___\" የሚለውን ይጠቀማሉ፤ እውነተኛ ዝርዝርም ይጠቅሳሉ\n• በምክንያት የተደገፈ ፍርድ — 20% — አንድ ጥንካሬ፣ አንድ ድክመት፣ እያንዳንዳቸው የተብራሩ፣ እና ግልጽ የቀጣይ እርምጃ\nጠቅላላ፦ 100%" },
+  ],
 };

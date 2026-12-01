@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useAuth } from '../api.js';
 import { presync } from '../lib/presync.js';
+import { startProgressSync } from '../lib/progressStore.js';
 
 /** Renders nothing. Quietly refreshes the saved data when the app opens online, comes back to the front, or the phone reconnects. */
 export default function PreSync() {
@@ -18,9 +19,11 @@ export default function PreSync() {
     run('start');
     window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisible);
+    const stopProgress = id && role !== 'admin' ? startProgressSync() : null;   // learning progress: sync now, on reconnect, on return to the app
     return () => {
       window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisible);
+      if (stopProgress) stopProgress();
     };
   }, [checking, id, role]);
 
