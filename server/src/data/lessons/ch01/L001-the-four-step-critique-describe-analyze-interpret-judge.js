@@ -1,7 +1,6 @@
 // FILE: server/src/data/lessons/ch01/L001-the-four-step-critique-describe-analyze-interpret-judge.js
 export default {
   slot: 'L001',
-  course: 'drawing-fundamentals--looking-and-critique--learning-to-see--looking-and-critique-analyzing-a-drawing',
   title: "The Four-Step Critique: Describe, Analyze, Interpret, Judge",
   creditHours: 1.5,
   blocks: [
