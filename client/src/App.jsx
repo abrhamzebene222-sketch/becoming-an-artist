@@ -3,6 +3,7 @@ import { useAuth, getToken } from './api.js';
 import { PageSkeleton } from './components/Skeleton.jsx';
 import Layout from './components/Layout.jsx';
 import BackButtonHandler from './components/BackButtonHandler.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Login from './pages/Login.jsx';
 import TeacherApply from './pages/TeacherApply.jsx';
 import Dashboard from './pages/student/Dashboard.jsx';
@@ -71,9 +72,11 @@ function Home() {
 }
 
 export default function App() {
+  const location = useLocation();
   return (
     <>
     <BackButtonHandler />
+    <ErrorBoundary resetKey={location.pathname}>
     <Routes>
       <Route path="/login" element={<Login />} />
 
@@ -119,6 +122,7 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </ErrorBoundary>
     </>
   );
 }
