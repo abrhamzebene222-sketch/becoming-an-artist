@@ -70,7 +70,9 @@ async function syncPrivate(user, scope, still) {
     const c = await pull(`/courses/${slug}`);
     if (!c) return;
     notes.c[slug] = now;
-    for (const l of c.lessons || []) if ((c.hasAccess || c.isFree || l.isPreview || l.unlocked) && !notes.l[l.id]) lessons.push(l.id);
+    // `locked` comes from the server (lesson-level purchases: lessons added after a purchase stay locked); older answers fall back
+    const open = (l) => (typeof l.locked === 'boolean' ? !l.locked : (c.hasAccess || c.isFree || l.isPreview || l.unlocked));
+    for (const l of c.lessons || []) if (open(l) && !notes.l[l.id]) lessons.push(l.id);
   });
   await pool(lessons.slice(0, MAX_LESSONS), 2, still, async (id) => { if (await pull(`/media/lesson/${id}`)) notes.l[id] = now; });
   if (still()) writeNotes(scope, notes);

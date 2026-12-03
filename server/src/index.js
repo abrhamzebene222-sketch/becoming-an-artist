@@ -24,6 +24,7 @@ import newsRoutes from './routes/news.js';
 import adminNewsRoutes from './routes/adminNews.js';
 import adminExportRoutes from './routes/adminExport.js';
 import appUpdateRoutes from './routes/appUpdate.js';
+import giftRoutes, { adminGiftRoutes } from './routes/gifts.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -61,8 +62,10 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/admin', adminNewsRoutes);
 app.use('/api/admin', adminExportRoutes);
 app.use('/api/admin', adminGrowthRoutes);
+app.use('/api/admin', adminGiftRoutes);
 app.use('/api', newsRoutes);
 app.use('/api', growthRoutes);
+app.use('/api', giftRoutes);
 app.use('/api', assignmentRoutes);
 app.use('/api', progressRoutes);
 app.use('/api', studentRoutes);

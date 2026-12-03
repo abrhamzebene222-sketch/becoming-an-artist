@@ -109,7 +109,7 @@ export default function Rewards() {
           {credits.data?.transactions.map((x) => (
             <div key={x.id} className="flex items-center justify-between gap-3 text-sm border-b border-line pb-2.5 last:border-0">
               <span className="min-w-0">
-                {t(`rewards.reasons.${x.reason}`)}{x.lesson ? ` · ${loc(x.lesson, 'title')}` : x.course ? ` · ${loc(x.course, 'title')}` : ''}{x.category ? ` · ${loc(x.category, 'title')}` : ''}
+                {t(`rewards.reasons.${x.reason}`)}{x.lesson ? ` · ${loc(x.lesson, 'title')}` : x.course ? ` · ${loc(x.course, 'title')}` : ''}{x.category ? ` · ${loc(x.category, 'title')}` : ''}{x.gift ? ` · ${loc(x.gift, 'title')}` : ''}
                 <span className="block text-xs text-muted-dim">{fmtDate(x.createdAt)}</span>
               </span>
               <span className={x.amountEtb > 0 ? 'text-cyan-200 font-semibold' : 'text-muted-soft'}>{x.amountEtb > 0 ? '+' : ''}{t('tokens.count', { n: Number(x.amountEtb).toLocaleString('en-US') })}</span>

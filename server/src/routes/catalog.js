@@ -8,8 +8,9 @@ import { serializeNews } from '../newsLib.js';
 import { optionalAuth } from '../auth.js';
 import { fail, msg } from '../i18n.js';
 import {
-  ah, pricing, getSetting, hasCourseAccess, hasGroupAccess, groupSubscriptionQuote,
+  ah, pricing, getSetting, hasGroupAccess, groupSubscriptionQuote,
   getPrices, coursePriceOf, groupPriceOf, lessonBaseOf, lessonHours, courseTokenInfo,
+  accessContext, courseOwned, lessonOpen, upgradeQuote,
 } from '../lib.js';
 import { breadcrumb } from '../tree.js';
 import { botConfig } from '../telegram.js';
@@ -83,13 +84,16 @@ router.get('/catalog', ah(async (req, res) => {
 router.get('/courses/:slug', optionalAuth, ah(async (req, res) => {
   const course = await Course.findOne({ slug: req.params.slug, isPublished: true });
   if (!course) return fail(req, res, 404, 'courseNotFound');
-  const [lessons, link, access, crumbs, prices] = await Promise.all([
+  const [lessons, link, ctx, crumbs, prices] = await Promise.all([
     Lesson.find({ course: course._id }, 'title titleAm subtitle subtitleAm kind isPreview durationSec sortOrder creditHours blocks.type').sort({ sortOrder: 1, createdAt: 1 }),
     course.submissionLink ? SubmissionLink.findById(course.submissionLink) : SubmissionLink.findOne({ isDefault: true }),
-    hasCourseAccess(req.user, course),
+    accessContext(req.user),            // loaded once: every lesson below is checked against it (lesson-level access)
     breadcrumb(course.category),
     getPrices(),
   ]);
+  // access = the student owns this course (bought it, a group above it, a monthly plan, or it is free).
+  // Lessons added after the purchase can still be locked: see `locked` on each lesson and `upgrade` below.
+  const access = courseOwned(ctx, course);
   const price = coursePriceOf(prices, course);
   // tokens already spent on single lessons of this course + which lessons the student unlocked one by one
   const info = await courseTokenInfo(req.user?.id, course, lessons.length, prices);
@@ -98,6 +102,19 @@ router.get('/courses/:slug', optionalAuth, ah(async (req, res) => {
   for (const g of crumbs.slice().reverse()) {
     const gPrice = groupPriceOf(prices, g);
     if (gPrice > 0 && !g.isFree) groupOffers.push({ ...g, priceEtb: gPrice, owned: await hasGroupAccess(req.user, g.id) });
+  }
+  // "Add new lessons": the course purchase itself, or else the nearest group above it that the student bought with a snapshot
+  let upgrade = null;
+  if (req.user && access) {
+    const cid = String(course._id);
+    const targets = [
+      ...(ctx.courses.get(cid) instanceof Set ? [['course', cid, null]] : []),
+      ...crumbs.slice().reverse().filter((g) => ctx.groups.get(g.id) instanceof Set).map((g) => ['group', g.id, cid]),
+    ];
+    for (const [type, id, onlyCourse] of targets) {
+      const q = await upgradeQuote(req.user, type, id, { onlyCourse, ctx, prices });
+      if (q) { upgrade = { type: q.type, id: q.id, title: q.title, titleAm: q.titleAm, count: q.count, totalEtb: q.totalEtb, courseId: onlyCourse }; break; }
+    }
   }
   const json = course.toJSON();
   const major = crumbs[0] || null;
@@ -113,18 +130,21 @@ router.get('/courses/:slug', optionalAuth, ah(async (req, res) => {
     lessons: lessons.map((l) => {
       const unlocked = info.unlockedIds.has(l.id);
       const base = lessonBaseOf(prices, l.id, price, lessons.length);
+      const locked = !lessonOpen(ctx, l, course);                                // can THIS visitor open it? (same rule as /media)
       return {
         id: l.id, title: l.title, titleAm: l.titleAm || '', subtitle: l.subtitle || '', subtitleAm: l.subtitleAm || '',
         kind: l.kind, isPreview: l.isPreview, durationSec: l.durationSec, sortOrder: l.sortOrder,
         blockTypes: [...new Set(l.blocks.map((b) => b.type))],
         creditHours: lessonHours(l, prices.cfg),
         unlocked,                                                                  // bought on its own with tokens
-        tokenPrice: !course.isFree && !l.isPreview && !unlocked ? Math.min(base, info.courseRemaining) : 0, // 0 = cannot be bought alone
+        locked,                                                                    // true = this student cannot open it (yet)
+        tokenPrice: locked && !course.isFree && !l.isPreview ? Math.min(base, info.courseRemaining) : 0, // 0 = cannot be bought alone
       };
     }),
     hasPreview: lessons.some((l) => l.isPreview),
     submissionLink: access ? link : null,
     hasAccess: access,
+    upgrade,                                                                       // { type, id, count, totalEtb, … } or null
     loggedIn: !!req.user,
   });
 }));

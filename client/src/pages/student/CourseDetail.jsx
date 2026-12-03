@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { api, useApi, useAuth, etb } from '../../api.js';
+import { useApi, useAuth, etb } from '../../api.js';
 import { useI18n } from '../../i18n/index.jsx';
 import PaymentForm from '../../components/PaymentForm.jsx';
+import ContentPayOptions from '../../components/ContentPayOptions.jsx';
+import UpgradePurchase, { UpgradeCard } from '../../components/UpgradePurchase.jsx';
 import Icon from '../../components/Icon.jsx';
 import { FreeChip, PriceChip } from '../../components/PriceChip.jsx';
 import { KidsBackdrop } from '../../components/KidsDecor.jsx';
@@ -24,7 +26,7 @@ export default function CourseDetail() {
   const pricing = useApi('/pricing');
   const summary = useApi(user ? '/me/summary' : null, [user?.id]);
   const [plan, setPlan] = useState('course');
-  const [creditMsg, setCreditMsg] = useState(null);
+  const [upgrading, setUpgrading] = useState(false);
   const c = course.data;
   const prog = useCourseProgress(c?.id);   // this student's progress in the course (saved on the device, so it shows offline too)
   // Young Artists Club course → the whole page turns into the colourful kids theme (decided from the address first, so there is no flash)
@@ -36,7 +38,10 @@ export default function CourseDetail() {
   if (course.error) return <p className="text-muted">{t('course.notFound')}</p>;
   if (!c) return <CourseSkeleton />;
 
-  const canOpen = (l) => access || l.isPreview || l.unlocked;     // unlocked = bought on its own with tokens
+  // `locked` comes from the server: a purchase covers the lessons that existed when it was bought, lessons added later stay
+  // locked until the student adds them ("Add new lessons") or unlocks them one by one with tokens. Older answers fall back.
+  const canOpen = (l) => (typeof l.locked === 'boolean' ? !l.locked : (access || l.isPreview || l.unlocked));
+  const lockedOwned = access && !free ? c.lessons.filter((l) => !canOpen(l)).length : 0;   // new lessons after the purchase
   // Free = the course itself is free OR it sits inside a free group. Free content never shows a price.
   const free = !!c.isFree || (c.breadcrumb || []).some((b) => b.isFree);
   const creditOn = !!pricing.data?.credit?.active;
@@ -55,14 +60,7 @@ export default function CourseDetail() {
   const selected = offers.find((o) => o.key === plan) || offers[0];
   // unlocking the whole course with tokens costs the price minus tokens already spent on its single lessons (the server decides)
   const tokenCost = selected?.purpose === 'course' ? (c.tokenRemaining ?? selected.price) : selected?.price;
-
-  const redeem = async () => {
-    setCreditMsg(null);
-    try {
-      await api('/credits/redeem', { method: 'POST', body: selected.purpose === 'group' ? { type: 'group', id: selected.group.id } : { type: 'course', id: c.id } });
-      setCreditMsg({ ok: true, text: t('detail.creditDone') }); course.reload(); summary.reload();
-    } catch (e) { setCreditMsg({ ok: false, text: e.message }); }
-  };
+  const refresh = () => { course.reload(); summary.reload(); };
 
   return (
     <div className="flex flex-col gap-6">
@@ -102,6 +100,14 @@ export default function CourseDetail() {
               <h2 className="text-lg font-semibold">{t('course.lessonsTitle')}</h2>
               <span className="text-sm text-muted">{t('common.lessons', { n: c.lessons.length })}{creditOn && c.creditHours > 0 ? ` · ${t('credit.totalHours', { n: c.creditHours })}` : ''}</span>
             </div>
+            {c.upgrade && user && (
+              <div className="px-5 pb-3"><UpgradeCard upgrade={c.upgrade} onOpen={() => setUpgrading(true)} /></div>
+            )}
+            {lockedOwned > 0 && !c.upgrade && (
+              <p className="mx-5 mb-3 rounded-xl border border-line-strong bg-ink p-3 text-sm text-muted-soft flex items-start gap-2" role="note">
+                <Icon name="lock" size={16} className="mt-0.5 shrink-0 text-[#F2D98A]" />{t('upgrade.lockedNote', { n: lockedOwned })}
+              </p>
+            )}
             {!access && !free && !c.hasPreview && c.lessons.length > 0 && (
               <p className="mx-5 mb-3 rounded-xl border border-[#5A4A2A] bg-[#241E12] p-3.5 text-sm text-[#F2D98A] flex items-start gap-2" role="note">
                 <Icon name="lock" size={16} className="mt-0.5 shrink-0" />
@@ -122,7 +128,7 @@ export default function CourseDetail() {
                     ) : done ? (
                       <Icon name="check" size={16} className="text-teal shrink-0" />
                     ) : (
-                      <Icon name={icon} size={16} className={open ? 'text-teal-soft shrink-0' : 'text-muted-dim shrink-0'} />
+                      <Icon name={open ? icon : 'lock'} size={16} className={open ? 'text-teal-soft shrink-0' : 'text-[#F2D98A] shrink-0'} />
                     )}
                     {/* Title first. On phones the Free-preview / price chip sits on its own row below the title; on wider screens it sits to the right. */}
                     <span className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
@@ -130,6 +136,7 @@ export default function CourseDetail() {
                       {((!access && l.isPreview) || !open) && (
                         <span className="flex items-center gap-2 shrink-0">
                           {!access && l.isPreview && <FreeChip>{t('detail.previewTag')}</FreeChip>}
+                          {!open && access && !free && <span className="text-[11px] font-semibold uppercase tracking-wide text-[#F2D98A] whitespace-nowrap">{t('upgrade.newTag')}</span>}
                           {!open && (buyable
                             ? <PriceChip className="!text-[#F2D98A] !border-[#5A4A2A]">{t('tokens.count', { n: l.tokenPrice.toLocaleString('en-US') })}</PriceChip>
                             : <span className="text-xs text-[#F2D98A] whitespace-nowrap">{t('detail.locked')}</span>)}
@@ -191,7 +198,10 @@ export default function CourseDetail() {
               <p className="text-sm text-muted-soft">{t('course.freeText')}</p>
             </>
           ) : access ? (
-            <p className="text-mint flex items-center gap-2"><Icon name="check" />{t('course.youHaveAccess')}</p>
+            <>
+              <p className="text-mint flex items-center gap-2"><Icon name="check" />{t('course.youHaveAccess')}</p>
+              {c.upgrade && user && <UpgradeCard upgrade={c.upgrade} onOpen={() => setUpgrading(true)} />}
+            </>
           ) : !user ? (
             <>
               <h2 className="text-lg font-semibold">{t('course.unlockTitle')}</h2>
@@ -208,28 +218,32 @@ export default function CourseDetail() {
                 <fieldset className="flex flex-col gap-2.5">
                   <legend className="text-sm text-muted mb-2">{t('course.choosePlan')}</legend>
                   {offers.map((o) => (
-                    <PlanOption key={o.key} checked={selected?.key === o.key} onChange={() => { setPlan(o.key); setCreditMsg(null); }}
+                    <PlanOption key={o.key} checked={selected?.key === o.key} onChange={() => setPlan(o.key)}
                       title={o.title} note={o.note} price={`${etb(o.price)}${o.monthly ? t('common.perMonth') : ''}`} />
                   ))}
                   <Link to="/subscribe" className="text-sm text-teal-soft self-start">{t('detail.planMonthly')} →</Link>
                 </fieldset>
               )}
-              {selected && !selected.monthly && tokenCost > 0 && credit >= tokenCost && (
-                <button type="button" className="btn-ghost border-cyan-300/50" onClick={redeem}>
-                  <Icon name="gift" />{t('detail.useCredit')} · {etb(credit)}
-                </button>
-              )}
-              {creditMsg && <p className={`text-sm ${creditMsg.ok ? 'text-mint' : 'text-[#F2A7A0]'}`} role={creditMsg.ok ? 'status' : 'alert'}>{creditMsg.text}</p>}
-              {selected && (
-                <PaymentForm key={selected.key} purpose={selected.purpose}
+              {/* Course / group: tokens · receipt (from the minimum) · buy tokens.  Monthly plan: receipt only, as before. */}
+              {selected && !selected.monthly && (
+                <ContentPayOptions key={selected.key} purpose={selected.purpose} amount={selected.price} tokenAmount={tokenCost}
                   courseId={selected.purpose === 'course' ? c.id : undefined}
                   categoryId={selected.purpose === 'group' ? selected.group.id : undefined}
-                  amount={selected.price} onDone={course.reload} />
+                  credit={credit}
+                  redeem={selected.purpose === 'group' ? { type: 'group', id: selected.group.id } : { type: 'course', id: c.id }}
+                  onDone={refresh} />
+              )}
+              {selected?.monthly && (
+                <PaymentForm key={selected.key} purpose={selected.purpose} amount={selected.price} onDone={course.reload} />
               )}
             </>
           )}
         </aside>
       </div>
+      {upgrading && c.upgrade && (
+        <UpgradePurchase target={{ type: c.upgrade.type, id: c.upgrade.id, courseId: c.upgrade.courseId || undefined }} credit={credit}
+          onClose={() => setUpgrading(false)} onDone={refresh} />
+      )}
     </div>
   );
 }

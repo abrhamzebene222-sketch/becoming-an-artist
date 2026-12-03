@@ -1,8 +1,9 @@
 // Shared business rules: settings, course access, pricing (single course, whole groups, modular monthly plans).
+import mongoose from 'mongoose';
 import {
   Setting, Enrollment, GroupEnrollment, Subscription, Course, Lesson, LessonUnlock, User, CreditTransaction,
 } from './models/index.js';
-import { ancestorIds, ancestorChain, descendantIds, normalizeSelection, getCategories } from './tree.js';
+import { ancestorIds, descendantIds, normalizeSelection, getCategories } from './tree.js';
 
 export async function getSetting(key, fallback = null) {
   const s = await Setting.findOne({ key }).lean();
@@ -32,33 +33,102 @@ export async function unlockedGroupIds(userId) {
   return new Set([...owned.map((g) => String(g.category)), ...subs.flatMap((s) => s.groups.map(String))]);
 }
 
-/**
- * Can this visitor open lessons of this course?
- * - Free course, or inside a free group: everyone, even without logging in.
- * - Paid: admins, buyers of the course, buyers/subscribers of the course's group or ANY ancestor group,
- *   or legacy all-access subscribers.
- */
-export async function hasCourseAccess(user, course) {
-  if (!course) return false;
-  if (course.isFree) return true;
-  const chain = await ancestorChain(course.category?._id || course.category);
-  if (chain.some((c) => c?.isFree)) return true;
-  if (!user) return false;
-  if (isAdmin(user)) return true;
-  if (await Enrollment.exists({ user: user.id, course: course._id || course.id })) return true;
-  const chainIds = chain.map((c) => String(c._id));
-  if (await GroupEnrollment.exists({ user: user.id, category: { $in: chainIds } })) return true;
-  const groups = await unlockedGroupIds(user.id);
-  if (chainIds.some((id) => groups.has(id))) return true;
-  return !!(await activeSubscription(user.id));
+// ---------- LESSON-LEVEL ACCESS ----------
+// A course purchase (Enrollment) or a whole-group purchase (GroupEnrollment) owns only the lessons in its snapshot
+// (`coveredLessons`: the lessons that existed when it was bought + lessons added later with "Add new lessons").
+// A record without a snapshot (made before snapshots existed), or a group with "Include future lessons" ON, covers everything.
+// Unchanged: free courses / free groups, free previews, admins, legacy all-access subscriptions, modular group monthly plans
+// (they keep covering new lessons while active) and single lessons unlocked with tokens.
+
+const ALL = 'all';
+const idOf = (x) => String(x?._id ?? x?.id ?? x);
+const coverOf = (rec, cat) => (!Array.isArray(rec.coveredLessons) || cat?.includeFutureLessons ? ALL : new Set(rec.coveredLessons.map(String)));
+const covers = (cover, lessonId) => cover === ALL || (cover instanceof Set && cover.has(lessonId));
+
+/** [self, parent, …, major group] category documents, from the cached tree (no database query). */
+function chainFrom(byId, categoryId) {
+  const out = [];
+  const seen = new Set();
+  let cur = byId.get(String(categoryId?._id ?? categoryId));
+  while (cur && !seen.has(String(cur._id))) {
+    seen.add(String(cur._id));
+    out.push(cur);
+    cur = cur.parent ? byId.get(String(cur.parent)) : null;
+  }
+  return out;
 }
 
-/** Course access, or this single lesson was unlocked with tokens, or the lesson is a free preview. */
-export async function hasLessonAccess(user, lesson, course) {
+/**
+ * Everything needed to decide which lessons one visitor can open, loaded once (5 small queries).
+ * Pass it to hasLessonAccess / lessonOpen / courseOwned when checking many lessons in one request.
+ */
+export async function accessContext(user) {
+  const { byId } = await getCategories();
+  const ctx = {
+    user: user || null, admin: isAdmin(user), byId, legacyAll: false,
+    groupSubs: new Set(), courses: new Map(), groups: new Map(), unlocks: new Set(),
+  };
+  if (!user || ctx.admin) return ctx;
+  const uid = user.id || user._id;
+  const [legacy, subs, enrolled, groupsOwned, unlocks] = await Promise.all([
+    activeSubscription(uid),
+    activeGroupSubscriptions(uid),
+    Enrollment.find({ user: uid }, 'course coveredLessons').lean(),
+    GroupEnrollment.find({ user: uid }, 'category coveredLessons').lean(),
+    LessonUnlock.find({ user: uid }, 'lesson').lean(),
+  ]);
+  ctx.legacyAll = !!legacy;
+  for (const s of subs) for (const g of s.groups) ctx.groupSubs.add(String(g));
+  for (const e of enrolled) ctx.courses.set(String(e.course), coverOf(e, null));
+  for (const g of groupsOwned) ctx.groups.set(String(g.category), coverOf(g, byId.get(String(g.category))));
+  for (const u of unlocks) ctx.unlocks.add(String(u.lesson));
+  return ctx;
+}
+
+/** The course is free, or sits inside a free group (open to everyone, even without logging in). */
+export const courseIsFreeIn = (ctx, course) => !!course?.isFree || chainFrom(ctx.byId, course?.category).some((c) => c?.isFree);
+
+/** Has the student bought this course in some way (course, any group above it, a monthly plan)? Free courses count as owned. */
+export function courseOwned(ctx, course) {
+  if (!course) return false;
+  if (courseIsFreeIn(ctx, course)) return true;
+  if (!ctx.user) return false;
+  if (ctx.admin || ctx.legacyAll) return true;
+  if (ctx.courses.has(idOf(course))) return true;
+  return chainFrom(ctx.byId, course.category).some((c) => ctx.groupSubs.has(String(c._id)) || ctx.groups.has(String(c._id)));
+}
+
+/** Can this visitor open this lesson? (synchronous once the context is loaded) */
+export function lessonOpen(ctx, lesson, course) {
+  if (!lesson || !course) return false;
+  if (lesson.isPreview) return true;
+  const chain = chainFrom(ctx.byId, course.category);
+  if (course.isFree || chain.some((c) => c?.isFree)) return true;
+  if (!ctx.user) return false;
+  if (ctx.admin || ctx.legacyAll) return true;
+  const lid = idOf(lesson);
+  if (ctx.unlocks.has(lid)) return true;
+  if (covers(ctx.courses.get(idOf(course)), lid)) return true;
+  for (const c of chain) {
+    const gid = String(c._id);
+    if (ctx.groupSubs.has(gid) || covers(ctx.groups.get(gid), lid)) return true;
+  }
+  return false;
+}
+
+/**
+ * Has this visitor bought (or been given) this course: free course, admin, buyer of the course or of a group above it,
+ * monthly plan. Lessons added after the purchase may still be locked — use hasLessonAccess for a lesson.
+ */
+export async function hasCourseAccess(user, course, ctx = null) {
+  if (!course) return false;
+  return courseOwned(ctx || await accessContext(user), course);
+}
+
+/** Can this visitor open this lesson? Free preview, free course, the purchase snapshot, a monthly plan, or unlocked with tokens. */
+export async function hasLessonAccess(user, lesson, course, ctx = null) {
   if (lesson?.isPreview) return true;
-  if (await hasCourseAccess(user, course)) return true;
-  if (!user) return false;
-  return !!(await LessonUnlock.exists({ user: user.id, lesson: lesson._id || lesson.id }));
+  return lessonOpen(ctx || await accessContext(user), lesson, course);
 }
 
 // ---------- CREDIT-HOUR PRICING ----------
@@ -199,8 +269,28 @@ export const lessonBaseOf = (p, lessonId, coursePrice, lessonCount) => (p.cfg.ac
   : (lessonCount > 0 ? Math.ceil(coursePrice / lessonCount) : 0));
 
 // ---------- Tokens (1 token = 1 ETB; balance = User.creditEtb) ----------
-export const TOPUP_MIN = 100;
+// The smallest token purchase is the Admin › Settings value "minTopupEtb" (see paymentMinimums below); only the maximum is fixed.
 export const TOPUP_MAX = 200000;
+
+// ---------- MINIMUM RECEIPT PAYMENTS (Admin › Settings) ----------
+// The ONE place these numbers live. Server routes and the app (via GET /pricing → minimums) read them from here.
+//   content: smallest receipt (deposit) payment for a course, a group or "Add new lessons"   (default 300 ETB)
+//   topup:   smallest token purchase (1 token = 1 ETB)                                         (default 500 ETB)
+// Paying with tokens the student already owns has no minimum. Sessions, assignment reviews and monthly plans are not affected.
+export const PAYMENT_MIN_DEFAULTS = { contentEtb: 300, topupEtb: 500 };
+export const CONTENT_PURPOSES = ['course', 'group', 'group_upgrade', 'course_upgrade'];
+const wholeMin = (v, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 ? n : d; };
+
+export async function paymentMinimums() {
+  const [content, topup] = await Promise.all([
+    getSetting('minReceiptContentEtb', PAYMENT_MIN_DEFAULTS.contentEtb),
+    getSetting('minTopupEtb', PAYMENT_MIN_DEFAULTS.topupEtb),
+  ]);
+  return { contentEtb: wholeMin(content, PAYMENT_MIN_DEFAULTS.contentEtb), topupEtb: Math.max(1, wholeMin(topup, PAYMENT_MIN_DEFAULTS.topupEtb)) };
+}
+
+/** The minimum that applies to a receipt payment of this purpose (0 = no minimum). */
+export const minimumFor = (mins, purpose) => (purpose === 'topup' ? mins.topupEtb : CONTENT_PURPOSES.includes(purpose) ? mins.contentEtb : 0);
 
 /**
  * Token prices for one course for one user.
@@ -249,6 +339,183 @@ export async function spendTokens(userId, price, entry, grant) {
     throw e;
   }
   return { balance: u.creditEtb };
+}
+
+/**
+ * Add tokens safely (gifts): the ledger row is written FIRST, so a unique index on it (e.g. user + gift) stops a second credit,
+ * then the balance is raised atomically. If anything fails the balance and the ledger row are put back.
+ * Returns { balance } or { error: 'nothingToPay' | 'duplicate' }.
+ */
+export async function creditTokens(userId, amount, entry) {
+  const n = Math.round(amount);
+  if (!(n > 0)) return { error: 'nothingToPay' };
+  let row;
+  try { row = await CreditTransaction.create({ user: userId, amountEtb: n, ...entry }); } catch (e) {
+    if (e.code === 11000) return { error: 'duplicate' };
+    throw e;
+  }
+  let credited = false;
+  try {
+    const u = await User.findOneAndUpdate({ _id: userId }, { $inc: { creditEtb: n } }, { new: true });
+    if (!u) throw new Error('user missing');
+    credited = true;
+    await CreditTransaction.updateOne({ _id: row._id }, { balanceAfter: u.creditEtb });
+    return { balance: u.creditEtb };
+  } catch (e) {
+    if (credited) await User.updateOne({ _id: userId }, { $inc: { creditEtb: -n } }).catch(() => {});
+    await CreditTransaction.deleteOne({ _id: row._id }).catch(() => {});
+    throw e;
+  }
+}
+
+// ---------- PURCHASE SNAPSHOTS + "ADD NEW LESSONS" ----------
+// What a purchase covers = the lessons the price counted at that moment: lessons WITH content, in published paid courses
+// (for a group: every such course below it, skipping free sub-groups — exactly like getPrices()).
+
+/** Paid, published course ids inside a group (sub-groups included, free sub-groups and everything under them skipped). */
+async function groupCourseIds(categoryId) {
+  const { byId, children } = await getCategories();
+  const cats = [];
+  const stack = [String(categoryId)];
+  const seen = new Set();
+  while (stack.length) {
+    const id = stack.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const cat = byId.get(id);
+    if (!cat || cat.isFree) continue;
+    cats.push(id);
+    for (const ch of children.get(id) || []) stack.push(String(ch._id));
+  }
+  if (!cats.length) return [];
+  const rows = await Course.find({ category: { $in: cats }, isPublished: true, isFree: { $ne: true } }, '_id').lean();
+  return rows.map((c) => c._id);
+}
+
+/** Sellable lessons (with content) of these courses, in course order, lean and with only the fields the quotes need. */
+async function sellableLessons(courseIds) {
+  if (!courseIds.length) return [];
+  return Lesson.aggregate([
+    { $match: { course: { $in: courseIds.map((id) => (typeof id === 'string' ? new mongoose.Types.ObjectId(id) : id)) } } },
+    { $project: { course: 1, title: 1, titleAm: 1, isPreview: 1, creditHours: 1, sortOrder: 1, createdAt: 1, sellable: SELLABLE } },
+    { $match: { sellable: true } },
+    { $sort: { sortOrder: 1, createdAt: 1 } },
+  ]);
+}
+
+/** The snapshot a NEW purchase of this group / course writes: ids (as strings) of the lessons it covers right now. */
+export async function scopeLessonIds(type, id) {
+  const courseIds = type === 'group' ? await groupCourseIds(id) : [id];
+  return (await sellableLessons(courseIds)).map((l) => String(l._id));
+}
+
+const MODEL = { group: { M: GroupEnrollment, key: 'category' }, course: { M: Enrollment, key: 'course' } };
+
+/**
+ * Give a group / course purchase WITH its snapshot. `lessons` = the ids the student paid for (from the payment),
+ * or omitted → the lessons that exist now. Returns true only when the purchase is new.
+ * Already owned (a second receipt for the same thing, a double tap): the lessons are merged into the existing snapshot
+ * ($addToSet — nothing is ever added twice) and false is returned. A record without a snapshot (covers everything) is never narrowed.
+ */
+export async function grantPurchase(type, userId, id, { lessons, source, payment } = {}) {
+  const { M, key } = MODEL[type];
+  const ids = (lessons && lessons.length ? lessons : await scopeLessonIds(type, id)).map(String);
+  const insert = { user: userId, [key]: id, coveredLessons: ids };
+  if (payment) insert.payment = payment;
+  if (type === 'group' && source) insert.source = source;
+  const r = await M.updateOne({ user: userId, [key]: id }, { $setOnInsert: insert }, { upsert: true });
+  if (r.upsertedCount === 1) return true;
+  if (ids.length) await M.updateOne({ user: userId, [key]: id, coveredLessons: { $exists: true } }, { $addToSet: { coveredLessons: { $each: ids } } });
+  return false;
+}
+
+/**
+ * Add the lessons of an "Add new lessons" purchase to the snapshot.
+ * onlyIfNew = true (token payment): succeeds only while NONE of these lessons is in the snapshot yet, so two quick taps
+ * cannot both pay. Payment approval uses $addToSet (a repeated approval adds nothing). Returns true when the snapshot changed.
+ */
+export async function addCoveredLessons(type, userId, id, lessonIds, { onlyIfNew = false } = {}) {
+  const { M, key } = MODEL[type];
+  const ids = lessonIds.map((x) => new mongoose.Types.ObjectId(String(x)));
+  if (!ids.length) return false;
+  const filter = { user: userId, [key]: id, coveredLessons: onlyIfNew ? { $exists: true, $nin: ids } : { $exists: true } };
+  const r = await M.updateOne(filter, { $addToSet: { coveredLessons: { $each: ids } } });
+  return r.modifiedCount === 1;
+}
+
+/**
+ * "Add new lessons" quote for a student who already owns this group / course with a snapshot.
+ *   type 'group' | 'course', id    — the purchase to extend
+ *   onlyCourse (optional)          — list only the new lessons of this course (a course page inside an owned group)
+ * New lesson = in scope now, has content, not a free preview, not in the snapshot and not open to the student in another way
+ * (unlocked with tokens, another purchase, a monthly plan). Price = Σ credit-hour price of each lesson (existing rounding).
+ * Returns null when there is nothing to offer: not owned, no snapshot (covers everything), "Include future lessons" is ON,
+ * credit-hour pricing is off (rate 0 — then each new lesson can still be unlocked alone with tokens), or no new lessons.
+ */
+export async function upgradeQuote(user, type, id, { onlyCourse = null, ctx = null, prices = null } = {}) {
+  if (!user || !['group', 'course'].includes(type) || !mongoose.isValidObjectId(id)) return null;
+  const p = prices || await getPrices();
+  if (!p.cfg.active) return null;
+  const c = ctx || await accessContext(user);
+  const cover = type === 'group' ? c.groups.get(String(id)) : c.courses.get(String(id));
+  if (!(cover instanceof Set)) return null;
+  let title = '';
+  let titleAm = '';
+  let courseIds;
+  if (type === 'group') {
+    const cat = c.byId.get(String(id));
+    if (!cat || cat.isFree || cat.includeFutureLessons) return null;
+    ({ title, titleAm = '' } = cat);
+    courseIds = await groupCourseIds(id);
+    if (onlyCourse) courseIds = courseIds.filter((x) => String(x) === String(onlyCourse));
+  } else {
+    courseIds = [id];
+  }
+  const courses = await Course.find({ _id: { $in: courseIds } }, 'title titleAm slug category isFree isPublished').lean();
+  const courseById = new Map(courses.map((x) => [String(x._id), x]));
+  if (type === 'course') {
+    const own = courseById.get(String(id));
+    if (!own || own.isFree || !own.isPublished) return null;
+    ({ title, titleAm = '' } = own);
+  }
+  const lessons = (await sellableLessons(courses.map((x) => x._id))).filter((l) => {
+    const course = courseById.get(String(l.course));
+    return course && !l.isPreview && !cover.has(String(l._id)) && !lessonOpen(c, l, course);
+  }).map((l) => {
+    const course = courseById.get(String(l.course));
+    return {
+      id: String(l._id), title: l.title, titleAm: l.titleAm || '',
+      courseId: String(course._id), courseSlug: course.slug, courseTitle: course.title, courseTitleAm: course.titleAm || '',
+      hours: p.lesson.get(String(l._id))?.hours ?? lessonHours(l, p.cfg), price: p.lesson.get(String(l._id))?.price ?? 0,
+    };
+  });
+  if (!lessons.length) return null;
+  return { type, id: String(id), title, titleAm, lessons, count: lessons.length, totalEtb: lessons.reduce((s, l) => s + l.price, 0) };
+}
+
+/** The lessons the student ticked, checked against a fresh quote. Returns { lessons, total } or { error }. */
+export function pickUpgrade(quote, selectedIds) {
+  if (!quote) return { error: 'upgradeNone' };
+  const want = new Set((Array.isArray(selectedIds) ? selectedIds : []).map(String));
+  const lessons = want.size ? quote.lessons.filter((l) => want.has(l.id)) : [];
+  if (!lessons.length || lessons.length !== want.size) return { error: 'upgradeSelect' };
+  const total = lessons.reduce((s, l) => s + l.price, 0);
+  if (!(total > 0)) return { error: 'nothingToPay' };
+  return { lessons, total };
+}
+
+/** Every "Add new lessons" offer for this student (dashboard / catalog): [{ type, id, title, titleAm, count, totalEtb }]. */
+export async function allUpgrades(user, ctx = null, prices = null) {
+  if (!user || isAdmin(user)) return [];
+  const p = prices || await getPrices();
+  if (!p.cfg.active) return [];
+  const c = ctx || await accessContext(user);
+  const targets = [
+    ...[...c.groups].filter(([, v]) => v instanceof Set).map(([id]) => ['group', id]),
+    ...[...c.courses].filter(([, v]) => v instanceof Set).map(([id]) => ['course', id]),
+  ];
+  const quotes = await Promise.all(targets.map(([type, id]) => upgradeQuote(user, type, id, { ctx: c, prices: p })));
+  return quotes.filter(Boolean).map(({ lessons, ...q }) => ({ ...q, lessonIds: lessons.map((l) => l.id) }));
 }
 
 /** Does the user already own this group (or one of its ancestors)? */
@@ -421,6 +688,7 @@ export async function pricing() {
     ]);
     total = agg?.total || 0;
   }
+  const mins = await paymentMinimums();
   const discount = Number(await getSetting('subscriptionDiscountPercent', 40));
   const fixed = Number(await getSetting('subscriptionFixedPriceEtb', 0));
   const monthly = fixed > 0 ? fixed : Math.round(total * (1 - discount / 100));
@@ -434,7 +702,9 @@ export async function pricing() {
     sessionPriceInPerson: Number(await getSetting('sessionPriceInPersonEtb', 0)),
     // Both session prices above are PER HOUR. Duration discounts are fixed:
     tutoringOptions: TUTORING_OPTIONS,
-    topup: { min: TOPUP_MIN, max: TOPUP_MAX },
+    topup: { min: mins.topupEtb, max: TOPUP_MAX },
+    // smallest receipt payments (Admin › Settings). Paying with tokens you already own has no minimum.
+    minimums: { contentEtb: mins.contentEtb, topupEtb: mins.topupEtb },
     credit: { active: prices.cfg.active, rate: prices.cfg.rate, defaultHours: prices.cfg.defaultHours },
     tiers: cleanTiers(await getSetting('subscriptionTiers', DEFAULT_TIERS)),
   };

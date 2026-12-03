@@ -37,10 +37,10 @@ export default function SyncStatus() {
 
   return (
     <>
-      <div aria-hidden="true" className={`pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden transition-opacity duration-300 ${slow && working ? 'opacity-100' : 'opacity-0'}`}>
+      <div aria-hidden="true" className={`pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top,0px)] z-[60] h-0.5 overflow-hidden transition-opacity duration-300 ${slow && working ? 'opacity-100' : 'opacity-0'}`}>
         <div className="ba-sync-line h-full w-1/3 rounded-full bg-gradient-to-r from-transparent via-teal-soft to-transparent" style={{ animation: 'ba-sync-line 1.3s ease-in-out infinite' }} />
       </div>
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-1.5 z-[60] flex justify-center px-3">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+0.375rem)] z-[60] flex justify-center px-3">
         {note && (
           <span className={`ba-fade-in inline-flex items-center gap-1.5 rounded-full border border-line bg-ink-deep/90 backdrop-blur px-2.5 py-0.5 text-[11px] ${note.tone}`}>
             {note.icon && <Icon name={note.icon} size={11} />}{t(note.key)}

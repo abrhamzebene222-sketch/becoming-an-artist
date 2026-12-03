@@ -6,6 +6,8 @@ import CourseCard from '../../components/CourseCard.jsx';
 import GroupSlideshow from '../../components/GroupSlideshow.jsx';
 import PromoBoard from '../../components/PromoBoard.jsx';
 import GroupPurchase from '../../components/GroupPurchase.jsx';
+import UpgradePurchase from '../../components/UpgradePurchase.jsx';
+import TokenBalanceCard from '../../components/TokenBalanceCard.jsx';
 import useTelegramShare from '../../components/TelegramShare.jsx';
 import Icon from '../../components/Icon.jsx';
 import { FreeChip } from '../../components/PriceChip.jsx';
@@ -37,6 +39,7 @@ export default function Catalog() {
   const summary = useApi(user ? '/me/summary' : null, [user?.id]);
   const share = useTelegramShare();
   const [buying, setBuying] = useState(null);
+  const [upgrading, setUpgrading] = useState(null);   // { type: 'group', id } — "Add new lessons" to a group already bought
   
   // የትኞቹ ሜጀር ግሩፖች እንደተከፈቱ (expanded) ለመቆጣጠር
   const [expandedGroups, setExpandedGroups] = useState(new Set());
@@ -59,13 +62,15 @@ export default function Catalog() {
   const ownedIds = new Set(summary.data?.enrolled?.map((c) => c.id));
   const ownedGroups = new Set(summary.data?.unlockedGroups || []);
   const credit = summary.data?.creditEtb || 0;
+  // groups this student bought whose newer lessons are still locked for them → "＋ N new lessons" instead of "Unlocked"
+  const upgrades = new Map((summary.data?.upgrades || []).filter((u) => u.type === 'group').map((u) => [u.id, u]));
   const boards = promos.data?.boards || {};
   const groups = catalog.data || [];
 
   const board = (n) => (
     <PromoBoard key={`board-${n}`} board={n} items={boards[n] || []} telegram={promos.data?.telegram} onShare={share.start} />
   );
-  const ctx = { ownedIds, ownedGroups, subscribed, onBuy: setBuying, openSignal: q.trim() };
+  const ctx = { ownedIds, ownedGroups, subscribed, onBuy: setBuying, upgrades, onUpgrade: (u) => setUpgrading(u), openSignal: q.trim() };
 
   return (
     <div className="flex flex-col gap-8">
@@ -84,11 +89,7 @@ export default function Catalog() {
           {t('catalog.guestBanner')} <Link to="/login" state={{ from: '/catalog' }} className="font-semibold">{t('nav.signIn')}</Link>
         </p>
       )}
-      {credit > 0 && (
-        <Link to="/rewards" className="rounded-xl border border-cyan-300/30 bg-[#0E1A20] p-4 text-sm text-cyan-50 flex items-center gap-2">
-          <Icon name="gift" size={16} />{t('rewards.credit')}: <strong>{etb(credit)}</strong> — {t('rewards.spend')}
-        </Link>
-      )}
+      {user && <TokenBalanceCard balance={summary.data ? credit : null} className="sm:max-w-md" />}
       {lessonSearch.active && lessonSearch.data?.lessons.length > 0 && (
         <section className="card p-4 flex flex-col gap-2" aria-labelledby="lesson-hits">
           <h2 id="lesson-hits" className="text-lg font-semibold">{t('search.lessonsFor', { q: q.trim() })}</h2>
@@ -165,6 +166,10 @@ export default function Catalog() {
       {buying && (
         <GroupPurchase group={buying} credit={credit} onClose={() => setBuying(null)} onDone={() => { summary.reload(); }} />
       )}
+      {upgrading && (
+        <UpgradePurchase target={{ type: upgrading.type, id: upgrading.id }} credit={credit}
+          onClose={() => setUpgrading(null)} onDone={() => { summary.reload(); }} />
+      )}
       {share.modal}
     </div>
   );
@@ -176,9 +181,18 @@ export default function Catalog() {
  *  - owned → small "Unlocked" pill
  *  - otherwise a compact, quiet "Buy the whole group · 75 ETB" pill (it never grows into a big button)
  */
-function GroupBadge({ node, ownedGroups, subscribed, onBuy, freeAbove }) {
+function GroupBadge({ node, ownedGroups, subscribed, onBuy, freeAbove, upgrades, onUpgrade }) {
   const { t } = useI18n();
   if (node.isFree || freeAbove) return <FreeChip>{t('common.free')}</FreeChip>;
+  const up = upgrades?.get(node.id);
+  if (up) {
+    return (
+      <button type="button" onClick={() => onUpgrade(up)}
+        className="inline-flex items-center gap-1 rounded-full border border-teal bg-teal-active/70 hover:bg-teal-active text-mint px-2.5 py-1 min-h-7 text-[11px] leading-4 font-semibold whitespace-nowrap shrink-0 transition-colors">
+        <Icon name="plus" size={11} />{t('upgrade.pill', { n: up.count })} · {etb(up.totalEtb)}
+      </button>
+    );
+  }
   if (ownedGroups.has(node.id) || subscribed) return <span className="inline-flex items-center rounded-full bg-teal-active/70 text-mint px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap shrink-0">✓ {t('detail.unlocked')}</span>;
   if (!node.groupPriceEtb) return null;
   return (

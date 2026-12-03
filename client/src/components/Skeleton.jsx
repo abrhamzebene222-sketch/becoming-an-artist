@@ -5,12 +5,14 @@ export const Sk = ({ className = '' }) => <div aria-hidden="true" className={`sk
 /** A course card of the dashboard row, empty. */
 export function CourseTileSkeleton() {
   return (
-    <div className="card w-[260px] p-4 flex flex-col gap-3" aria-hidden="true">
-      <Sk className="h-16 w-full" />
-      <Sk className="h-3 w-1/3" />
-      <Sk className="h-5 w-4/5" />
-      <Sk className="h-2 w-full mt-1" />
-      <Sk className="h-3 w-1/2" />
+    <div className="card w-[236px] sm:w-[252px] overflow-hidden flex flex-col" aria-hidden="true">
+      <Sk className="aspect-[16/11] w-full !rounded-none" />
+      <div className="px-3 pt-2.5 pb-3 flex flex-col gap-2">
+        <Sk className="h-2.5 w-1/3" />
+        <Sk className="h-4 w-4/5" />
+        <Sk className="h-1 w-full mt-1" />
+        <Sk className="h-2.5 w-1/2" />
+      </div>
     </div>
   );
 }

@@ -15,7 +15,10 @@ export function useNotificationText() {
     let body;
     switch (n.type) {
       case 'payment_approved': body = t(`${base}.${p.purpose || 'course'}`); break;
-      case 'payment_rejected': body = p.note || t(`${base}.body`); break;
+      case 'payment_rejected': body = p.reason === 'below_minimum'
+        ? t(`${base}.belowMin`, { min: Number(p.min || 0).toLocaleString('en-US'), amount: Number(p.amount || 0).toLocaleString('en-US') })
+        : p.note || t(`${base}.body`); break;
+      case 'gift_new': body = t(`${base}.body`, { title: (lang === 'am' && p.titleAm) || p.title, n: Number(p.amount || 0).toLocaleString('en-US') }); break;
       case 'booking_rejected': body = p.note || t(`${base}.body`); break;
       case 'booking_new': body = t(`${base}.body`, { name: p.name, mode: p.mode === 'online' ? t('common.online') : t('common.inPerson') }) + (p.when ? ` · ${fmtDate(p.when)}` : ''); break;
       case 'payment_new': body = t(`${base}.body`, { ...p, method: p.method === 'TELEBIRR' ? t('pay.telebirr') : t('pay.cbe') }); break;
@@ -73,9 +76,9 @@ export default function NotificationBell({ onNew }) {
   return (
     <div className="relative">
       <button type="button" onClick={toggle} aria-label={t('notif.aria', { n: unread })} aria-expanded={open}
-        className="relative w-11 h-11 rounded-xl border border-line-strong bg-ink-panel grid place-items-center hover:border-teal">
-        <Icon name="bell" size={20} />
-        {unread > 0 && <span className="absolute -top-1.5 -right-1.5 bg-teal text-[#0B1312] text-[11px] font-bold rounded-full px-1.5 min-w-5">{unread}</span>}
+        className="relative w-10 h-10 rounded-xl border border-line-strong bg-ink-panel grid place-items-center hover:border-teal before:absolute before:-inset-1 before:content-['']">
+        <Icon name="bell" size={18} />
+        {unread > 0 && <span className="absolute -top-1.5 -right-1.5 bg-teal text-[#0B1312] text-[10px] leading-4 font-bold rounded-full px-1.5 min-w-4 text-center">{unread}</span>}
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-[min(360px,calc(100vw-2rem))] card p-2 z-30 shadow-2xl max-h-[70vh] overflow-auto">

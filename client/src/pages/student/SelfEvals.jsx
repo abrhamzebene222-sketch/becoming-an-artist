@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import { useI18n } from '../../i18n/index.jsx';
@@ -19,8 +19,22 @@ export default function SelfEvals() {
 
   const list = useApi(`/self-evals?q=${encodeURIComponent(term)}`);
   const mine = useApi('/self-evals/mine');
+  const cart = useApi('/self-evals/cart');                // documents saved for later from the lessons ("Add to cart")
   const items = list.data?.items || [];
-  const balance = list.data?.balance ?? 0;
+  const cartItems = cart.data?.items || [];
+  const balance = list.data?.balance ?? cart.data?.balance ?? 0;
+  // Saved-for-later documents arrive already ticked, ready to pay. A tick the student removes stays removed.
+  const seen = useRef(new Set());
+  useEffect(() => {
+    const fresh = cartItems.filter((it) => it.evalId && !it.owned && !seen.current.has(it.lessonId));
+    if (!fresh.length) return;
+    fresh.forEach((it) => seen.current.add(it.lessonId));
+    setPicked((p) => {
+      const next = { ...p };
+      fresh.forEach((it) => { if (!next[it.lessonId]) next[it.lessonId] = { title: loc(it, 'title'), price: it.priceEtb }; });
+      return next;
+    });
+  }, [cart.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const ids = Object.keys(picked);
   const total = ids.reduce((s, id) => s + picked[id].price, 0);
   const short = Math.max(0, total - balance);
@@ -41,8 +55,16 @@ export default function SelfEvals() {
       const r = await api('/self-evals/buy', { method: 'POST', body: { lessonIds: ids } });
       setPicked({}); setStep('idle');
       setDone(r.stopped ? t('selfEval.partial', { count: r.bought }) : t('selfEval.success', { count: r.bought }));
-      list.reload(); mine.reload();
-    } catch (e) { setErr(e.message); setStep('confirm'); list.reload(); }
+      list.reload(); mine.reload(); cart.reload();
+    } catch (e) { setErr(e.message); setStep('confirm'); list.reload(); cart.reload(); }
+  };
+
+  // take a document out of the cart (it also loses its tick)
+  const dropFromCart = async (it) => {
+    try { await api(`/self-evals/cart/${it.lessonId}`, { method: 'DELETE' }); } catch { /* the list below shows what is really saved */ }
+    seen.current.delete(it.lessonId);
+    setPicked((p) => { const next = { ...p }; delete next[it.lessonId]; return next; });
+    cart.reload();
   };
 
   return (
@@ -55,6 +77,30 @@ export default function SelfEvals() {
           <Link to="/rewards" className="underline text-teal-soft">{t('tokens.buyMore')}</Link>
         </div>
       </header>
+
+      <section className="card p-4 flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">{t('selfEval.cartTitle')}</h2>
+        {cartItems.length === 0
+          ? <p className="text-sm text-muted">{t('selfEval.cartEmpty')}</p>
+          : <p className="text-xs text-muted">{t('selfEval.cartHint')}</p>}
+        <ul className="flex flex-col">
+          {cartItems.map((it) => (
+            <li key={it.lessonId} className="border-b border-line last:border-0 flex items-start gap-2">
+              <label className="flex items-start gap-3 py-3 min-h-11 cursor-pointer min-w-0 flex-1">
+                <input type="checkbox" className="mt-1 w-5 h-5 accent-teal shrink-0" checked={!!picked[it.lessonId]} onChange={() => toggle(it)} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm">{loc(it, 'title')}</span>
+                  <span className="block text-xs text-muted truncate">{loc({ title: it.courseTitle, titleAm: it.courseTitleAm }, 'title')}</span>
+                </span>
+                <span className="text-sm text-teal-soft shrink-0">{it.priceEtb > 0 ? t('tokens.count', { n: n(it.priceEtb) }) : t('common.free')}</span>
+              </label>
+              <button type="button" className="p-2 min-h-11 min-w-11 flex items-center justify-center text-muted hover:text-white shrink-0" aria-label={t('selfEval.removeCart')} title={t('selfEval.removeCart')} onClick={() => dropFromCart(it)}>
+                <Icon name="x" size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="card p-4 flex flex-col gap-3">
         <label className="label">{t('selfEval.searchLabel')}

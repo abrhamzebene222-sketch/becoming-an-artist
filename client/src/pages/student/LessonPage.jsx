@@ -4,6 +4,7 @@ import { useApi, useAuth } from '../../api.js';
 import { useI18n } from '../../i18n/index.jsx';
 import LessonContent from '../../components/LessonContent.jsx';
 import TokenUnlock from '../../components/TokenUnlock.jsx';
+import SelfEvalBuy from '../../components/SelfEvalBuy.jsx';
 import Icon from '../../components/Icon.jsx';
 import { FreeChip } from '../../components/PriceChip.jsx';
 import { KidsBackdrop } from '../../components/KidsDecor.jsx';
@@ -32,7 +33,9 @@ export default function LessonPage() {
   // Progress: opening a lesson = "started" (saved on the device at once, sent to the server when possible, also offline)
   const prog = useCourseProgress(c?.id);
   const row = c?.lessons?.find((l) => l.id === lessonId);
-  const canRead = !!user && !!row && (!!c.hasAccess || row.isPreview || row.unlocked);
+  // `locked` from the server = lesson-level rule (a lesson added after the purchase stays locked); older answers fall back
+  const opens = (l) => (typeof l.locked === 'boolean' ? !l.locked : (!!c?.hasAccess || l.isPreview || l.unlocked));
+  const canRead = !!user && !!row && opens(row);
   useEffect(() => { if (canRead) recordLesson(c.id, lessonId, 'start'); }, [canRead, c?.id, lessonId]); // eslint-disable-line react-hooks/exhaustive-deps
   useStudyTimer(c?.id, lessonId, canRead);                // study time: counted only while the student is really active in the lesson
   const [marked, setMarked] = useState(null);                 // the lesson just completed on this screen
@@ -56,8 +59,8 @@ export default function LessonPage() {
 
   const lesson = lessons[index];
   const access = !!c.hasAccess;
-  const canOpen = (l) => access || l.isPreview || l.unlocked;     // unlocked = bought on its own with tokens
-  const open = canOpen(lesson);
+  const open = opens(lesson);
+  const newForOwner = !open && access && !!user;                     // added after the student's purchase
   const free = !!c.isFree || (c.breadcrumb || []).some((b) => b.isFree);   // free course / inside a free group → no price anywhere
   const prev = index > 0 ? lessons[index - 1] : null;
   const next = index < lessons.length - 1 ? lessons[index + 1] : null;
@@ -96,16 +99,18 @@ export default function LessonPage() {
           <LessonContent key={lesson.id} lessonId={lesson.id} />
         ) : (
           <div className="p-6 flex flex-col gap-4 items-start">
-            <p className="flex items-start gap-2 text-[#F2D98A]"><Icon name="lock" size={18} className="mt-0.5 shrink-0" />{user ? t('course.locked') : t('course.signInToWatch')}</p>
+            <p className="flex items-start gap-2 text-[#F2D98A]"><Icon name="lock" size={18} className="mt-0.5 shrink-0" />{newForOwner ? t('upgrade.lessonAdded') : user ? t('course.locked') : t('course.signInToWatch')}</p>
             {user && lesson.tokenPrice > 0 && (
               <TokenUnlock type="lesson" id={lesson.id} price={lesson.tokenPrice} onDone={course.reload} className="w-full" />
             )}
             {user
-              ? <Link to={backToCourse} className={lesson.tokenPrice > 0 ? 'btn-ghost' : 'btn-primary'}>{t('lessonPage.unlockCourse')}</Link>
+              ? <Link to={backToCourse} className={lesson.tokenPrice > 0 ? 'btn-ghost' : 'btn-primary'}>{newForOwner ? t('upgrade.cardTitle') : t('lessonPage.unlockCourse')}</Link>
               : <Link to="/login" state={{ from: location.pathname }} className="btn-primary">{t('nav.signIn')}</Link>}
           </div>
         )}
       </div>
+
+      {user && <SelfEvalBuy key={lesson.id} lessonId={lesson.id} />}
 
       {user && open && (
         <button type="button" disabled={done} aria-pressed={done}

@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import {
   Course, Lesson, Enrollment, LessonProgress, ActivityDay, User,
 } from './models/index.js';
-import { activeSubscription, unlockedGroupIds, hasLessonAccess } from './lib.js';
+import { activeSubscription, unlockedGroupIds, hasLessonAccess, accessContext, lessonOpen } from './lib.js';
 import { descendantIds } from './tree.js';
 import { evaluateRewards, recordStudy } from './rewards.js';
 
@@ -81,12 +81,42 @@ export async function buildDashboard(user) {
   }).slice(0, MAX_COURSES);
   const ids = ordered.map((c) => c._id);
 
-  const lessons = await Lesson.find({ course: { $in: ids } }, 'course title titleAm sortOrder createdAt').sort({ sortOrder: 1, createdAt: 1 }).lean();
+  // One aggregation for every lesson of these courses: only the fields the cards need + the FIRST picture of each lesson
+  // (an image block, or a step block that has an image) — never the lesson text or the other blocks.
+  const [lessons, ctx] = await Promise.all([
+    Lesson.aggregate([
+      { $match: { course: { $in: ids } } },
+      { $sort: { sortOrder: 1, createdAt: 1 } },
+      {
+        $project: {
+          course: 1, title: 1, titleAm: 1, isPreview: 1,
+          pic: {
+            $arrayElemAt: [{
+              $filter: {
+                input: { $ifNull: ['$blocks', []] },
+                as: 'b',
+                cond: { $and: [{ $in: ['$$b.type', ['image', 'step']] }, { $ne: [{ $ifNull: ['$$b.image.url', ''] }, ''] }] },
+              },
+            }, 0],
+          },
+        },
+      },
+      { $project: { course: 1, title: 1, titleAm: 1, isPreview: 1, picUrl: '$pic.image.url', picId: '$pic.image.publicId' } },
+    ]),
+    accessContext(user),
+  ]);
+  const courseOf = new Map(ordered.map((c) => [String(c._id), c]));
   const lessonsOf = new Map();
+  const coverOf = new Map();
   for (const l of lessons) {
     const k = String(l.course);
     if (!lessonsOf.has(k)) lessonsOf.set(k, []);
-    lessonsOf.get(k).push({ id: String(l._id), title: l.title, titleAm: l.titleAm || '' });
+    // pictures only from lessons this student can open — a locked lesson never shows its picture
+    const open = !!l.picUrl && lessonOpen(ctx, l, courseOf.get(k));
+    const row = { id: String(l._id), title: l.title, titleAm: l.titleAm || '' };
+    if (open) row.image = l.picUrl;
+    lessonsOf.get(k).push(row);
+    if (open && !coverOf.has(k)) coverOf.set(k, { url: l.picUrl, publicId: l.picId || '' });
   }
 
   const days = dayRows.map((d) => d.day);
@@ -107,6 +137,7 @@ export async function buildDashboard(user) {
       id: String(c._id), slug: c.slug, title: c.title, titleAm: c.titleAm || '',
       isFree: !!c.isFree,
       category: c.category ? { title: c.category.title, titleAm: c.category.titleAm || '' } : null,
+      coverImage: coverOf.get(String(c._id)) || null,      // first picture of the course content (lesson order), or null → decorative wave
       lessons: lessonsOf.get(String(c._id)) || [],
     })),
     progress: keep,
@@ -138,13 +169,14 @@ export async function applyProgressEvents(user, events) {
   const courseDocs = await Course.find({ _id: { $in: [...new Set(lessonDocs.map((l) => l.course))] } }).lean();
   const courseById = new Map(courseDocs.map((c) => [String(c._id), c]));
   const access = new Map(); // lesson id → can this student open it?
+  const ctx = await accessContext(user);   // loaded once for every event below (lesson-level purchase rules)
 
   let applied = 0;
   for (const e of list) {
     const lesson = lessonById.get(String(e.lessonId));
     if (!lesson || String(lesson.course) !== String(e.courseId)) continue;
     if (!access.has(String(lesson._id))) {
-      access.set(String(lesson._id), await hasLessonAccess(user, lesson, courseById.get(String(lesson.course))));
+      access.set(String(lesson._id), await hasLessonAccess(user, lesson, courseById.get(String(lesson.course)), ctx));
     }
     if (!access.get(String(lesson._id))) continue;
 

@@ -35,6 +35,7 @@ const ADMIN_NAV = [
   { to: '/admin/courses', key: 'courses', icon: 'folder' },
   { to: '/admin/self-evals', key: 'selfEvals', icon: 'file' },
   { to: '/admin/news', key: 'news', icon: 'megaphone' },
+  { to: '/admin/gifts', key: 'gifts', icon: 'gift' },
   { to: '/admin/promos', key: 'promos', icon: 'megaphone' },
   { to: '/admin/telegram', key: 'telegram', icon: 'send', badge: 'pendingRewardTickets' },
   { to: '/admin/app-updates', key: 'appUpdates', icon: 'upload' },
@@ -84,7 +85,7 @@ export default function Layout({ portal }) {
     <div className="min-h-screen lg:grid lg:grid-cols-[272px_1fr]">
       {!adminPortal && <SyncStatus />}
       {open && <div className="fixed inset-0 z-40 bg-black/70 lg:hidden" aria-hidden="true" onClick={() => setOpen(false)} />}
-      <aside className={`${open ? 'flex fixed inset-y-0 left-0 z-50 w-[88%] max-w-sm overflow-y-auto shadow-2xl' : 'hidden'} lg:flex flex-col gap-6 bg-ink-deep border-r border-line px-5 py-7 lg:sticky lg:inset-y-auto lg:left-auto lg:top-0 lg:z-auto lg:w-auto lg:max-w-none lg:shadow-none lg:h-screen lg:overflow-y-auto`}>
+      <aside className={`${open ? 'flex fixed inset-y-0 left-0 z-50 w-[88%] max-w-sm overflow-y-auto shadow-2xl' : 'hidden'} lg:flex flex-col gap-6 bg-ink-deep border-r border-line px-5 py-7 pt-[calc(1.75rem+env(safe-area-inset-top,0px))] pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] lg:sticky lg:inset-y-auto lg:left-auto lg:top-0 lg:z-auto lg:w-auto lg:max-w-none lg:shadow-none lg:h-screen lg:overflow-y-auto`}>
         <div className="flex items-center justify-between lg:hidden">
           <Logo studio={adminPortal} />
           <button type="button" aria-label={t('nav.closeMenu')} onClick={() => setOpen(false)}
@@ -140,33 +141,39 @@ export default function Layout({ portal }) {
       </aside>
 
       <div className="min-w-0">
-        <header className="flex items-center justify-between gap-3 px-4 lg:px-10 pt-5">
-          <div className="flex items-center gap-3 min-w-0">
-            {showBack && (
-              <button type="button" aria-label={t('nav.back')} onClick={() => goBack(navigate, location.pathname, user)}
-                className="w-11 h-11 shrink-0 rounded-xl border border-line-strong grid place-items-center"><Icon name="chevronLeft" /></button>
-            )}
-          <div className="flex items-center gap-3 lg:hidden min-w-0">
-            <button type="button" aria-label={t('nav.menu')} aria-expanded={open} onClick={() => setOpen(!open)}
-              className="w-11 h-11 shrink-0 rounded-xl border border-line-strong grid place-items-center"><Icon name="menu" /></button>
-            <Link to="/" className="text-teal font-medium truncate" lang="en">Becoming <span className="font-script text-2xl text-mint-pale">an Artist</span></Link>
-          </div>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <LanguageToggle />
-            {user ? (
-              <>
-                <NotificationBell onNew={() => adminPortal && overview.reload()} />
-                <div className="w-11 h-11 rounded-full bg-[#1E3B37] grid place-items-center font-semibold text-mint" title={user.name}>
-                  {user.name?.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()}
-                </div>
-              </>
-            ) : (
-              <Link to="/login" state={{ from: location.pathname }} className="btn-primary py-2.5 hidden sm:inline-flex">{t('nav.signIn')}</Link>
-            )}
+        {/* Sticky compact header: stays on screen while scrolling (language, menu, notifications are always one tap away).
+            Solid + blurred background so content never shows through; the top padding keeps it below the phone's status bar. */}
+        <header className="sticky top-0 z-30 bg-ink/90 backdrop-blur-md supports-[backdrop-filter]:bg-ink/75 border-b border-line/60 pt-safe">
+          <div className="flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-10 h-14">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              {showBack && (
+                <button type="button" aria-label={t('nav.back')} onClick={() => goBack(navigate, location.pathname, user)}
+                  className="w-10 h-10 shrink-0 rounded-xl border border-line-strong grid place-items-center hover:border-teal"><Icon name="chevronLeft" size={18} /></button>
+              )}
+              <button type="button" aria-label={t('nav.menu')} aria-expanded={open} onClick={() => setOpen(!open)}
+                className="lg:hidden w-10 h-10 shrink-0 rounded-xl border border-line-strong grid place-items-center hover:border-teal"><Icon name="menu" size={18} /></button>
+              {/* Two-line mini wordmark: always readable next to the menu button, even on a 360px phone */}
+              <Link to="/" lang="en" aria-label="Becoming an Artist" className="lg:hidden flex flex-col leading-none shrink-0 pl-0.5 no-underline">
+                <span className="text-[13px] font-semibold text-teal tracking-tight">Becoming</span>
+                <span className="font-script text-[19px] text-mint-pale -mt-0.5 ml-2.5 whitespace-nowrap">an Artist</span>
+              </Link>
+            </div>
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <LanguageToggle />
+              {user ? (
+                <>
+                  <NotificationBell onNew={() => adminPortal && overview.reload()} />
+                  <div className="w-9 h-9 rounded-full bg-[#1E3B37] grid place-items-center text-[13px] font-semibold text-mint shrink-0" title={user.name}>
+                    {user.name?.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()}
+                  </div>
+                </>
+              ) : (
+                <Link to="/login" state={{ from: location.pathname }} className="btn-primary py-2 px-3 text-sm hidden sm:inline-flex">{t('nav.signIn')}</Link>
+              )}
+            </div>
           </div>
         </header>
-        <main className="px-4 lg:px-10 pt-4 pb-12">
+        <main className="px-4 lg:px-10 pt-4 pb-[calc(3rem+env(safe-area-inset-bottom,0px))]">
           {!adminPortal && <UpdateNotice />}
           <Outlet context={{ refreshOverview: overview.reload }} />
         </main>

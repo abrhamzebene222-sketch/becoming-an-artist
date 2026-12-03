@@ -121,6 +121,18 @@ export default function Settings() {
               <p className="text-sm text-teal-soft">{t('credit.example', { h: 1.4, rate: Number(s.creditHourRateEtb), price: Math.round(1.4 * Number(s.creditHourRateEtb)) })}</p>
             )}
           </div>
+          <div className="rounded-xl border border-[#5A4A2A] bg-[#241E12]/60 p-4 flex flex-col gap-3">
+            <h3 className="font-semibold">{t('minAdmin.title')}</h3>
+            <p className="text-sm text-muted-soft leading-relaxed">{t('minAdmin.text')}</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <label className="label">{t('minAdmin.content')}
+                <input type="number" min="0" step="1" inputMode="numeric" className="input" value={s.minReceiptContentEtb ?? ''} onChange={(e) => setS({ ...s, minReceiptContentEtb: e.target.value })} />
+              </label>
+              <label className="label">{t('minAdmin.topup')}
+                <input type="number" min="1" step="1" inputMode="numeric" className="input" value={s.minTopupEtb ?? ''} onChange={(e) => setS({ ...s, minTopupEtb: e.target.value })} />
+              </label>
+            </div>
+          </div>
           <div className="grid sm:grid-cols-2 gap-3">
             {field('subscriptionDiscountPercent', t('admin.settings.discount'), 'number')}
             {field('subscriptionFixedPriceEtb', t('admin.settings.fixed'), 'number')}

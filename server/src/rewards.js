@@ -13,7 +13,7 @@ import {
   User, Course, Lesson, LessonUnlock, StudyDay, RewardGrant, CreditTransaction,
 } from './models/index.js';
 import {
-  getSetting, setSetting, hasLessonAccess, hasCourseAccess, isAdmin,
+  getSetting, setSetting, hasLessonAccess, hasCourseAccess, isAdmin, accessContext,
 } from './lib.js';
 import { ancestorChain } from './tree.js';
 
@@ -131,17 +131,18 @@ export async function recordStudy(user, events) {
   const courseDocs = await Course.find({ _id: { $in: [...new Set(lessonDocs.map((l) => l.course))] } }).lean();
   const courseById = new Map(courseDocs.map((c) => [String(c._id), c]));
   const kind = new Map();   // lesson id → 'free' | 'paid' | null (cannot open)
+  const ctx = await accessContext(user);   // loaded once (lesson-level purchase rules)
 
   const kindOf = async (lesson) => {
     const id = String(lesson._id);
     if (kind.has(id)) return kind.get(id);
     const course = courseById.get(String(lesson.course));
     let k = null;
-    if (course && (await hasLessonAccess(user, lesson, course))) {
+    if (course && (await hasLessonAccess(user, lesson, course, ctx))) {
       // "paid" = a paid course (not in a free group) that the student bought, unlocked with tokens, or has through a plan
       const chain = await ancestorChain(course.category);
       const freeCourse = !!course.isFree || chain.some((c) => c?.isFree);
-      const owned = !freeCourse && ((await hasCourseAccess(user, course)) || !!(await LessonUnlock.exists({ user: user.id, lesson: lesson._id })));
+      const owned = !freeCourse && ((await hasCourseAccess(user, course, ctx)) || !!(await LessonUnlock.exists({ user: user.id, lesson: lesson._id })));
       k = owned ? 'paid' : 'free';
     }
     kind.set(id, k);

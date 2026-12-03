@@ -12,7 +12,7 @@ const EMPTY_COURSE = {
   title: '', titleAm: '', summary: '', summaryAm: '', learningOutcomes: '', deliverables: '', keywords: '', keywordsAm: '',
   evaluationCriteria: [{ criterion: '', weight: 25 }], isFree: false, priceEtb: 0, isPublished: false, submissionLink: '',
 };
-const EMPTY_GROUP = { title: '', titleAm: '', description: '', descriptionAm: '', parent: null, isFree: false, priceEtb: 0, monthlyPriceEtb: 0, slides: [] };
+const EMPTY_GROUP = { title: '', titleAm: '', description: '', descriptionAm: '', parent: null, isFree: false, priceEtb: 0, monthlyPriceEtb: 0, slides: [], includeFutureLessons: false };
 
 export default function CourseManager() {
   const { t, loc } = useI18n();
@@ -165,6 +165,12 @@ function GroupEditor({ group, roots, index, credit, onSaved, onDelete, msg, setM
             )}
             <label className="label">{t('explorer.monthlyPrice')}<input type="number" min="0" className="input" value={g.monthlyPriceEtb} onChange={(e) => set({ monthlyPriceEtb: Number(e.target.value) })} /></label>
           </div>
+        )}
+        {!g.isFree && (
+          <label className="flex items-start gap-2 text-sm min-h-11">
+            <input type="checkbox" className="accent-teal w-4 h-4 mt-0.5" checked={!!g.includeFutureLessons} onChange={(e) => set({ includeFutureLessons: e.target.checked })} />
+            <span>{t('upgrade.adminFuture')}<span className="block text-xs text-muted-dim mt-0.5">{t('upgrade.adminFutureHint')}</span></span>
+          </label>
         )}
       </fieldset>
 

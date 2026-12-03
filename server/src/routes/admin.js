@@ -12,6 +12,7 @@ import { fail } from '../i18n.js';
 import {
   ah, pricing, getSetting, setSetting, slugify, cleanTiers, DEFAULT_TIERS, youtubeId,
   getPrices, creditHoursInput, DEFAULT_CREDIT_HOURS, creditConfig, selfEvalPriceOf, ASSIGNMENT_RATIO_DEFAULTS, assignmentFees,
+  grantPurchase, addCoveredLessons, paymentMinimums, minimumFor, PAYMENT_MIN_DEFAULTS,
 } from '../lib.js';
 import {
   signUpload, findAsset, isConfigured, receiptUrl, resolveAccount, accountFor, syncMedia, uploadImage,
@@ -84,34 +85,59 @@ router.get('/payments', ah(async (req, res) => {
   const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
   const list = await Payment.find({ status }).sort({ createdAt: -1 }).limit(200)
     .populate('user', 'name email phone').populate('course', 'title titleAm')
-    .populate('category', 'title titleAm').populate('groups', 'title titleAm');
+    .populate('category', 'title titleAm').populate('groups', 'title titleAm')
+    .populate({ path: 'lessons', select: 'title titleAm course', populate: { path: 'course', select: 'title titleAm' } });
+  const mins = await paymentMinimums();
   const out = [];
-  for (const p of list) out.push({ ...p.toJSON(), receiptUrl: p.receiptPublicId ? receiptUrl(p.receiptPublicId, await accountFor(p.receiptAccount)) : null });
+  for (const p of list) {
+    const min = minimumFor(mins, p.purpose);
+    out.push({
+      ...p.toJSON(),
+      // the lessons the student selected / bought (titles for the admin), and the minimum this payment had to reach
+      lessons: (p.lessons || []).filter(Boolean).map((l) => ({ id: String(l._id), title: l.title, titleAm: l.titleAm || '', courseTitle: l.course?.title || '', courseTitleAm: l.course?.titleAm || '' })),
+      minimumEtb: min,
+      belowMinimum: min > 0 && p.amountEtb < min,
+      receiptUrl: p.receiptPublicId ? receiptUrl(p.receiptPublicId, await accountFor(p.receiptAccount)) : null,
+    });
+  }
   res.json(out);
 }));
 
+// Ready-made rejection reasons (the student is notified in their own language)
+const REJECT_REASONS = ['below_minimum'];
+
 router.post('/payments/:id/review', ah(async (req, res) => {
   const { decision, note } = req.body || {};
+  const reason = REJECT_REASONS.includes(req.body?.reason) ? req.body.reason : '';
   if (!['approved', 'rejected'].includes(decision)) return fail(req, res, 400, 'invalidDecision');
   if (!validId(req.params.id)) return fail(req, res, 404, 'paymentReviewed');
+  if (decision === 'approved') {
+    // Second safety after the check at submit time: a receipt below the minimum is never approved
+    const pending = await Payment.findOne({ _id: req.params.id, status: 'pending' }, 'purpose amountEtb').lean();
+    const min = pending ? minimumFor(await paymentMinimums(), pending.purpose) : 0;
+    if (pending && min > 0 && pending.amountEtb < min) return fail(req, res, 400, 'belowMinApprove', { amount: pending.amountEtb, min });
+  }
   const p = await Payment.findOneAndUpdate(
     { _id: req.params.id, status: 'pending' },
-    { status: decision, adminNote: note || undefined, reviewedAt: new Date() },
+    { status: decision, adminNote: note || (reason === 'below_minimum' ? 'Below the minimum — not refundable' : undefined), reviewedAt: new Date() },
     { new: true },
   );
   if (!p) return fail(req, res, 404, 'paymentReviewed');
 
   if (decision === 'approved') {
     if (p.purpose === 'course') {
-      await Enrollment.updateOne({ user: p.user, course: p.course }, { $setOnInsert: { user: p.user, course: p.course, payment: p._id } }, { upsert: true });
+      // the purchase owns the lessons the student paid for (stored on the payment when the receipt was sent)
+      await grantPurchase('course', p.user, p.course, { lessons: p.lessons, payment: p._id });
+    } else if (p.purpose === 'group_upgrade' || p.purpose === 'course_upgrade') {
+      // "Add new lessons": $addToSet, so approving twice (or a retried request) can never add a lesson twice
+      await addCoveredLessons(p.purpose === 'group_upgrade' ? 'group' : 'course', p.user, p.purpose === 'group_upgrade' ? p.category : p.course, p.lessons);
     } else if (p.purpose === 'subscription') {
       const current = await Subscription.findOne({ user: p.user, endsAt: { $gt: new Date() }, 'groups.0': { $exists: false } }).sort({ endsAt: -1 });
       const start = current ? current.endsAt : new Date();
       const end = new Date(start); end.setMonth(end.getMonth() + 1);
       await Subscription.create({ user: p.user, payment: p._id, startsAt: start, endsAt: end });
     } else if (p.purpose === 'group') {
-      await GroupEnrollment.updateOne({ user: p.user, category: p.category },
-        { $setOnInsert: { user: p.user, category: p.category, payment: p._id, source: 'payment' } }, { upsert: true });
+      await grantPurchase('group', p.user, p.category, { lessons: p.lessons, payment: p._id, source: 'payment' });
     } else if (p.purpose === 'group_subscription') {
       const start = new Date();
       const end = new Date(start); end.setMonth(end.getMonth() + 1);
@@ -141,8 +167,10 @@ router.post('/payments/:id/review', ah(async (req, res) => {
       title: 'Payment approved', body: 'Your access is unlocked.', link: p.purpose === 'session' ? '/sessions' : p.purpose === 'topup' ? '/rewards' : p.purpose === 'assignment' ? '/assignment' : '/enrolled',
     });
   } else {
+    const mins = reason === 'below_minimum' ? await paymentMinimums() : null;
     await notifyUser(p.user, {
-      type: 'payment_rejected', params: { note: note || '' },
+      type: 'payment_rejected',
+      params: { note: note || '', reason, ...(mins ? { min: minimumFor(mins, p.purpose), amount: p.amountEtb } : {}) },
       title: 'Payment could not be verified', body: note || '', link: '/enrolled#payments',
     });
   }
@@ -244,6 +272,7 @@ const categoryFields = (b) => ({
   priceEtb: b.isFree ? 0 : Math.max(0, Number(b.priceEtb) || 0),
   monthlyPriceEtb: b.isFree ? 0 : Math.max(0, Number(b.monthlyPriceEtb) || 0),
   slides: (Array.isArray(b.slides) ? b.slides : []).map(cleanMedia).filter(Boolean).slice(0, 12),
+  includeFutureLessons: !!b.includeFutureLessons,   // ON = buyers of this group also get lessons added later (default OFF)
 });
 
 router.post('/categories', ah(async (req, res) => {
@@ -313,7 +342,7 @@ router.delete('/categories/:id', confirmPassword, ah(async (req, res) => {
 router.post('/media/upload', imageUpload.single('file'), ah(async (req, res) => {
   if (!req.file) return fail(req, res, 400, 'imageRequired');
   if (!(await isConfigured())) return fail(req, res, 503, 'cloudinaryKeys');
-  const folder = ['slides', 'promos', 'blocks', 'news', 'covers'].includes(req.body.folder) ? req.body.folder : 'misc';
+  const folder = ['slides', 'promos', 'blocks', 'news', 'covers', 'gifts'].includes(req.body.folder) ? req.body.folder : 'misc';
   const replace = req.body.replacePublicId ? { publicId: req.body.replacePublicId, account: req.body.replaceAccount || 'env' } : null;
   const media = await uploadImage(req.file.buffer, { account: req.body.account || 'primary', folder, replace });
   res.json(media);
@@ -573,13 +602,15 @@ router.delete('/lessons/:id', confirmPassword, ah(async (req, res) => {
 // ---------- Settings, contacts, submission links ----------
 const SETTING_KEYS = ['subscriptionDiscountPercent', 'subscriptionFixedPriceEtb', 'sessionPriceOnlineEtb', 'sessionPriceInPersonEtb',
   'creditHourRateEtb', 'defaultCreditHours', 'assignmentRatioVideo', 'assignmentRatioPdf', 'assignmentBaseMode',
+  'minReceiptContentEtb', 'minTopupEtb',
   'cbeAccountName', 'cbeAccountNumber', 'telebirrName', 'telebirrNumber'];
 const NUMERIC = new Set(['subscriptionDiscountPercent', 'subscriptionFixedPriceEtb', 'sessionPriceOnlineEtb', 'sessionPriceInPersonEtb',
-  'creditHourRateEtb', 'defaultCreditHours']);
+  'creditHourRateEtb', 'defaultCreditHours', 'minReceiptContentEtb', 'minTopupEtb']);
 const RATIO_KEYS = new Set(['assignmentRatioVideo', 'assignmentRatioPdf']);   // must be > 0 and <= 1
 const SETTING_DEFAULTS = {
   defaultCreditHours: DEFAULT_CREDIT_HOURS,
   assignmentRatioVideo: ASSIGNMENT_RATIO_DEFAULTS.video, assignmentRatioPdf: ASSIGNMENT_RATIO_DEFAULTS.pdf, assignmentBaseMode: 'online',
+  minReceiptContentEtb: PAYMENT_MIN_DEFAULTS.contentEtb, minTopupEtb: PAYMENT_MIN_DEFAULTS.topupEtb,
 };   // shown when the admin never set it
 
 router.get('/settings', ah(async (_req, res) => {
@@ -606,6 +637,8 @@ router.put('/settings', ah(async (req, res) => {
   if ('assignmentBaseMode' in (req.body || {}) && !['online', 'in_person'].includes(req.body.assignmentBaseMode)) return fail(req, res, 400, 'assignmentRatio');
   for (const k of SETTING_KEYS) {
     if (RATIO_KEYS.has(k) && k in (req.body || {})) { await setSetting(k, Number(req.body[k])); continue; }
+    if (k === 'minTopupEtb' && k in (req.body || {})) { await setSetting(k, Math.max(1, Math.round(Number(req.body[k]) || PAYMENT_MIN_DEFAULTS.topupEtb))); continue; }
+    if (k === 'minReceiptContentEtb' && k in (req.body || {})) { await setSetting(k, Math.max(0, Math.round(Number(req.body[k]) || 0))); continue; }
     if (k in (req.body || {})) await setSetting(k, NUMERIC.has(k) ? Math.max(0, Number(req.body[k]) || 0) : String(req.body[k] ?? ''));
   }
   if (Array.isArray(req.body?.subscriptionTiers)) await setSetting('subscriptionTiers', cleanTiers(req.body.subscriptionTiers));

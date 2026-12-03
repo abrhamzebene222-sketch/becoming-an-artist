@@ -70,6 +70,9 @@ export const Category = model('Category', new Schema({
   priceEtb: { type: Number, default: 0, min: 0 },     // one-time purchase of the whole group (0 = not sold as a group)
   monthlyPriceEtb: { type: Number, default: 0, min: 0 }, // monthly subscription base price (0 = use priceEtb)
   slides: { type: [MediaSchema], default: [] },       // background slideshow (major groups) / cover
+  // OFF (default): a whole-group purchase covers only the lessons that existed when it was bought; lessons added later
+  // are sold to existing buyers as "Add new lessons". ON: buyers of this group get every future lesson too (the old behaviour).
+  includeFutureLessons: { type: Boolean, default: false },
 }, opts()));
 
 const CriterionSchema = new Schema({ criterion: String, weight: Number }, { _id: false });
@@ -161,8 +164,23 @@ const SelfEvalPurchaseSchema = new Schema({
 SelfEvalPurchaseSchema.index({ user: 1, selfEval: 1 }, { unique: true });
 export const SelfEvalPurchase = model('SelfEvalPurchase', SelfEvalPurchaseSchema);
 
+// A lesson whose self-evaluation document the student saved "for later" (Add to cart). One row per student + lesson.
+// It is only a wish list: nothing is paid until the student buys it from Menu › Self-Evaluation.
+const SelfEvalCartSchema = new Schema({
+  user: ref('User', true), lesson: ref('Lesson', true),
+}, opts());
+SelfEvalCartSchema.index({ user: 1, lesson: 1 }, { unique: true });
+export const SelfEvalCart = model('SelfEvalCart', SelfEvalCartSchema);
+
 // ---------- Access ----------
-const EnrollmentSchema = new Schema({ user: ref('User', true), course: ref('Course', true), payment: ref('Payment') }, opts());
+// coveredLessons = the lessons this purchase owns (snapshot taken when it was bought, + lessons added later with "Add new lessons").
+// No coveredLessons field at all (records made before snapshots existed) = covers every lesson under it, as before.
+// `default: undefined` keeps the field absent unless a snapshot is written — do not change it to [].
+const coveredLessons = { type: [{ type: Schema.Types.ObjectId, ref: 'Lesson' }], default: undefined };
+const EnrollmentSchema = new Schema({
+  user: ref('User', true), course: ref('Course', true), payment: ref('Payment'),
+  coveredLessons,
+}, opts());
 EnrollmentSchema.index({ user: 1, course: 1 }, { unique: true });
 export const Enrollment = model('Enrollment', EnrollmentSchema);
 
@@ -170,6 +188,7 @@ export const Enrollment = model('Enrollment', EnrollmentSchema);
 const GroupEnrollmentSchema = new Schema({
   user: ref('User', true), category: ref('Category', true), payment: ref('Payment'),
   source: { type: String, enum: ['payment', 'credit', 'admin'], default: 'payment' },
+  coveredLessons,
 }, opts());
 GroupEnrollmentSchema.index({ user: 1, category: 1 }, { unique: true });
 export const GroupEnrollment = model('GroupEnrollment', GroupEnrollmentSchema);
@@ -186,9 +205,12 @@ export const Subscription = model('Subscription', new Schema({
 // ---------- Payments (CBE / Telebirr screenshot verification) ----------
 const PaymentSchema = new Schema({
   user: ref('User', true),
-  purpose: { type: String, enum: ['course', 'subscription', 'session', 'group', 'group_subscription', 'topup', 'assignment'], required: true },
-  course: ref('Course'),
-  category: ref('Category'),                                           // purpose 'group'
+  // group_upgrade / course_upgrade = "Add new lessons" to a group / course the student already bought
+  purpose: { type: String, enum: ['course', 'subscription', 'session', 'group', 'group_subscription', 'topup', 'assignment', 'group_upgrade', 'course_upgrade'], required: true },
+  course: ref('Course'),                                               // purpose 'course' / 'course_upgrade'
+  category: ref('Category'),                                           // purpose 'group' / 'group_upgrade'
+  // The lessons this payment pays for: the snapshot of a course / group purchase, or the lessons chosen in an upgrade.
+  lessons: { type: [{ type: Schema.Types.ObjectId, ref: 'Lesson' }], default: [] },
   groups: { type: [{ type: Schema.Types.ObjectId, ref: 'Category' }], default: [] }, // purpose 'group_subscription'
   quote: { type: Schema.Types.Mixed },                                 // price breakdown at submit time
   booking: ref('Booking'),
@@ -408,8 +430,9 @@ export const RewardTicket = model('RewardTicket', RewardTicketSchema);
 const CreditTransactionSchema = new Schema({
   user: ref('User', true),
   amountEtb: { type: Number, required: true },  // + earned / bought, − spent
-  reason: { type: String, enum: ['referral_reward', 'unlock_course', 'unlock_group', 'unlock_lesson', 'unlock_selfeval', 'topup', 'admin', 'welcome_gift', 'study_reward'], required: true },
+  reason: { type: String, enum: ['referral_reward', 'unlock_course', 'unlock_group', 'unlock_lesson', 'unlock_selfeval', 'topup', 'admin', 'welcome_gift', 'study_reward', 'upgrade_lessons', 'gift'], required: true },
   ticket: ref('RewardTicket'),
+  gift: ref('Gift'),                             // gift rows: the occasion gift claimed (unique per user → never twice)
   course: ref('Course'),
   category: ref('Category'),
   lesson: ref('Lesson'),
@@ -418,7 +441,29 @@ const CreditTransactionSchema = new Schema({
   balanceAfter: Number,
 }, opts());
 CreditTransactionSchema.index({ payment: 1 }, { unique: true, partialFilterExpression: { payment: { $exists: true } } });
+CreditTransactionSchema.index({ user: 1, gift: 1 }, { unique: true, partialFilterExpression: { gift: { $exists: true } } });
 export const CreditTransaction = model('CreditTransaction', CreditTransactionSchema);
+
+// ---------- Token gifts for an occasion (Admin › Gifts) ----------
+// Every student account claims each active gift once (also students who register later), until it ends or is switched off.
+export const Gift = model('Gift', new Schema({
+  title: { type: String, required: true, trim: true },
+  titleAm: { type: String, default: '', trim: true },
+  description: { type: String, default: '' },
+  descriptionAm: { type: String, default: '' },
+  image: MediaSchema,
+  amountEtb: { type: Number, required: true, min: 1 },  // tokens (1 token = 1 ETB); locked after the first claim
+  endsAt: { type: Date, default: null },
+  isActive: { type: Boolean, default: true },
+  claimCount: { type: Number, default: 0 },
+  claimedEtb: { type: Number, default: 0 },
+  notifiedAt: Date,                                     // "You have a gift" was sent to all students
+}, opts()));
+
+// One row per student + gift. The unique index makes a second claim impossible (two taps, two devices).
+const GiftClaimSchema = new Schema({ user: ref('User', true), gift: ref('Gift', true), amountEtb: Number }, opts());
+GiftClaimSchema.index({ user: 1, gift: 1 }, { unique: true });
+export const GiftClaim = model('GiftClaim', GiftClaimSchema);
 
 // A single lesson unlocked with tokens (access record, like Enrollment but per lesson)
 const LessonUnlockSchema = new Schema({

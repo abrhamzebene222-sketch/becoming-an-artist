@@ -8,7 +8,7 @@ import mongoose from 'mongoose';
 import { Lesson, Course } from '../models/index.js';
 import { optionalAuth } from '../auth.js';
 import { fail } from '../i18n.js';
-import { ah, hasLessonAccess, youtubeId } from '../lib.js';
+import { ah, accessContext, lessonOpen, courseOwned, youtubeId } from '../lib.js';
 import { lessonUrl, posterUrl, accountFor } from '../cloudinary.js';
 
 const router = Router();
@@ -18,9 +18,14 @@ async function openLesson(req, res) {
   const lesson = await Lesson.findById(req.params.lessonId).lean();
   if (!lesson) { fail(req, res, 404, 'lessonNotFound'); return null; }
   const course = await Course.findById(lesson.course).lean();
-  // course access, free preview, or this lesson unlocked with tokens
-  const open = await hasLessonAccess(req.user, lesson, course);
-  if (!open) { fail(req, res, req.user ? 403 : 401, req.user ? 'unlockToWatch' : 'loginToWatch'); return null; }
+  // Lesson-level rule (same as the course page): free / preview, the purchase snapshot of the course or a group above it,
+  // a monthly plan, or this lesson unlocked with tokens. A lesson added after the purchase stays locked until it is added.
+  const ctx = await accessContext(req.user);
+  if (!lessonOpen(ctx, lesson, course)) {
+    if (!req.user) fail(req, res, 401, 'loginToWatch');
+    else fail(req, res, 403, course && courseOwned(ctx, course) ? 'newLessonLocked' : 'unlockToWatch');
+    return null;
+  }
   return lesson;
 }
 

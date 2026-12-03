@@ -41,6 +41,7 @@ const MESSAGES = {
   courseNotPublished: ['Publish the course first so students can open this lesson.', 'ተማሪዎች ትምህርቱን እንዲከፍቱ መጀመሪያ ኮርሱን ያትሙ።'],
   loginToWatch: ['Please sign in to watch this paid course.', 'ይህን የክፍያ ኮርስ ለማየት እባክዎ ይግቡ።'],
   unlockToWatch: ['Unlock this course to watch.', 'ይህን ኮርስ ለማየት መጀመሪያ ይክፈቱት።'],
+  newLessonLocked: ['This lesson was added after your purchase. Add it on the course page ("Add new lessons") or unlock it with tokens.', 'ይህ ትምህርት ከግዢዎ በኋላ የተጨመረ ነው። በኮርሱ ገጽ ላይ ("አዲስ ትምህርቶችን ጨምር") ይጨምሩት ወይም በቶክን ይክፈቱት።'],
   videoNotConfigured: ['Video hosting is not configured yet.', 'የቪዲዮ ማስተናገጃ ገና አልተዘጋጀም።'],
   receiptRequired: ['Attach the payment screenshot (PNG, JPG or WEBP, max 8 MB).', 'የክፍያውን ስክሪንሾት ያያይዙ (PNG፣ JPG ወይም WEBP፣ ከ8 MB ያልበለጠ)።'],
   paymentFields: ['Choose a payment method and enter the transaction reference ID.', 'የክፍያ መንገድ ይምረጡ እና የግብይት ማጣቀሻ ቁጥሩን ያስገቡ።'],
@@ -90,14 +91,32 @@ const MESSAGES = {
   assignmentRatio: ['Multipliers must be above 0 and at most 1 (for example 0.5 or 0.25).', 'ማባዣዎች ከ0 በላይ እና ከ1 ያልበለጡ መሆን አለባቸው (ለምሳሌ 0.5 ወይም 0.25)።'],
   assignmentNoPrice: ['The assignment fee is not set yet. Please contact the instructor.', 'የአሳይንመንት ክፍያ ገና አልተወሰነም። እባክዎ አስተማሪውን ያነጋግሩ።'],
   assignmentPayment: ['Payment is required: choose CBE or Telebirr and enter the payment reference ID.', 'ክፍያ ያስፈልጋል፦ CBE ወይም ቴሌብር ይምረጡ እና የክፍያ ማጣቀሻ ቁጥር ያስገቡ።'],
+  // ---- Token purchases, minimum receipt payments, "Add new lessons" ----
+  topupAmount: ['Token purchases must be a whole number between {min} and {max} ETB.', 'የቶክን ግዢ ከ{min} እስከ {max} ብር ያለ ሙሉ ቁጥር መሆን አለበት።'],
+  belowContentMin: ['The minimum receipt payment is {min} ETB. Select more lessons, or pay with tokens (tokens have no minimum).', 'ዝቅተኛው የደረሰኝ ክፍያ {min} ብር ነው። ተጨማሪ ትምህርቶችን ይምረጡ፣ ወይም በቶክን ይክፈሉ (ቶክን ዝቅተኛ ገደብ የለውም)።'],
+  belowTopupMin: ['The minimum token purchase is {min} ETB ({min} tokens).', 'ዝቅተኛው የቶክን ግዢ {min} ብር ({min} ቶክን) ነው።'],
+  belowMinApprove: ['This payment ({amount} ETB) is below the minimum of {min} ETB and cannot be approved. Reject it with the reason "below the minimum".', 'ይህ ክፍያ ({amount} ብር) ከዝቅተኛው {min} ብር በታች ስለሆነ ሊጸድቅ አይችልም። "ከዝቅተኛው በታች" በሚለው ምክንያት ውድቅ ያድርጉት።'],
+  minConfirm: ['Please tick "I understand" to confirm the minimum amount rule.', 'የዝቅተኛ መጠን ደንቡን ለማረጋገጥ "ተረድቻለሁ" የሚለውን ይምረጡ።'],
+  upgradeNone: ['There are no new lessons to add.', 'የሚጨመሩ አዲስ ትምህርቶች የሉም።'],
+  upgradeSelect: ['Select at least one of the new lessons.', 'ከአዲሶቹ ትምህርቶች ቢያንስ አንዱን ይምረጡ።'],
+  upgradePending: ['A payment for some of these lessons is already waiting for approval.', 'ለአንዳንዶቹ ትምህርቶች የተላከ ክፍያ አስቀድሞ ማረጋገጫ እየጠበቀ ነው።'],
+  // ---- Token gifts ----
+  giftFields: ['A title (English) and a whole number of tokens (1 or more) are required.', 'ርዕስ (በእንግሊዝኛ) እና ሙሉ ቁጥር የሆነ የቶክን መጠን (1 ወይም ከዚያ በላይ) ያስፈልጋል።'],
+  giftNotFound: ['This gift is not available.', 'ይህ ስጦታ አይገኝም።'],
+  giftClaimed: ['You already opened this gift.', 'ይህን ስጦታ አስቀድመው ከፍተውታል።'],
+  giftStudentsOnly: ['Gifts are for student accounts.', 'ስጦታዎቹ ለተማሪ መለያዎች ብቻ ናቸው።'],
+  giftAmountLocked: ['Students already claimed this gift, so the amount cannot change.', 'ተማሪዎች ይህን ስጦታ ስለወሰዱ መጠኑ መቀየር አይችልም።'],
+  giftHasClaims: ['Students already claimed this gift. Switch it off instead of deleting it.', 'ተማሪዎች ይህን ስጦታ ወስደዋል። ከመሰረዝ ይልቅ ያጥፉት።'],
 };
 
 export const langOf = (req) => (String(req.headers['accept-language'] || 'am').toLowerCase().startsWith('en') ? 'en' : 'am');
 
-export const msg = (req, key) => {
+/** msg(req, 'belowContentMin', { min: 300 }) — {name} placeholders are filled from params. */
+export const msg = (req, key, params) => {
   const m = MESSAGES[key] || MESSAGES.serverError;
-  return langOf(req) === 'en' ? m[0] : m[1];
+  const s = langOf(req) === 'en' ? m[0] : m[1];
+  return params ? s.replace(/\{(\w+)\}/g, (x, p) => (params[p] ?? x)) : s;
 };
 
-/** Send an error in the user's language: fail(req, res, 400, 'paymentFields') */
-export const fail = (req, res, status, key) => res.status(status).json({ error: msg(req, key), code: key });
+/** Send an error in the user's language: fail(req, res, 400, 'paymentFields') or fail(req, res, 400, 'belowContentMin', { min }) */
+export const fail = (req, res, status, key, params) => res.status(status).json({ error: msg(req, key, params), code: key, ...(params ? { params } : {}) });

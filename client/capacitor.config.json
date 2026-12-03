@@ -3,5 +3,8 @@
   "appName": "Becoming an Artist",
   "webDir": "dist",
   "backgroundColor": "#111B1A",
-  "android": { "allowMixedContent": false }
+  "android": {
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
 }
