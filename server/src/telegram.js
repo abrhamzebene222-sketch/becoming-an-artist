@@ -5,11 +5,9 @@
 //
 // Flow:
 //  • Student (web, Board 3) → enters Telegram username (guard) → opens t.me/<bot>?start=link_<code> → account linked.
-//  • Bot menu: Open App · Share App · Telegram Channel · Share Channel · Get APK · Milestones & Rewards · My Progress.
-//  • No website links anywhere: the official public link is the Telegram channel + the bot.
-//  • Channel posts get buttons that open the bot (t.me/<bot>?start=apk|app|account|rewards|ch_<tag>); admin can post with /post.
+//  • Bot menu: Share App (APK) · Share Web Link · Milestones & Rewards · My Progress.
 //  • Every NEW Telegram user who opens t.me/<bot>?start=r_<referralCode>_<campaign> counts as one share
-//    (old web sign-ups through ?ref=<code>&c=<campaign> still count, but no web link is handed out any more).
+//    (web sign-ups through <site>/?ref=<code>&c=<campaign> count too).
 //  • Milestone reached → ticket sent to the admin chat with [Approve] [Reject] (also visible in the web admin).
 //  • Approve → credit (ETB) added to the student's account → student unlocks premium courses/groups with it.
 import crypto from 'node:crypto';
@@ -22,13 +20,6 @@ import { notifyUser, notifyAdmins } from './notify.js';
 
 const API = 'https://api.telegram.org';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-// Official public identities (used when nothing else is configured in Admin › Telegram bot)
-export const OFFICIAL_CHANNEL_URL = 'https://t.me/becominganartist';
-export const OFFICIAL_BOT_USERNAME = 'Becoming_an_Artist_bot';
-// Opens the installed Android app (scheme + host are declared in client/android/app/src/main/AndroidManifest.xml)
-export const APP_DEEP_LINK = 'becominganartist://open';
-const shareUrl = (url, text = '') => `https://t.me/share/url?url=${encodeURIComponent(url)}${text ? `&text=${encodeURIComponent(text)}` : ''}`;
 
 // ---------- Settings ----------
 let cfgCache = null;
@@ -43,6 +34,7 @@ export async function botConfig() {
     webhookSecret: await getSetting('telegramWebhookSecret', ''),
     adminLinkCode: await getSetting('telegramAdminLinkCode', ''),
     apkFileId: await getSetting('telegramApkFileId', ''),
+    contact: await getSetting('telegramContact', ''),
     webUrl: (await getSetting('telegramWebUrl', '')) || (process.env.PUBLIC_ORIGIN || '').split(',')[0].trim(),
   };
   cfgAt = Date.now();
@@ -89,7 +81,7 @@ const channelRef = (c) => {
   return /^-?\d+$/.test(v) ? v : `@${v.replace(/^@/, '')}`;
 };
 /** Public link of the configured channel (needs a public @username), or '' */
-export const channelUrl = (cfg) => { const r = channelRef(cfg?.channel); return r.startsWith('@') ? `https://t.me/${r.slice(1)}` : OFFICIAL_CHANNEL_URL; };
+export const channelUrl = (cfg) => { const r = channelRef(cfg?.channel); return r.startsWith('@') ? `https://t.me/${r.slice(1)}` : ''; };
 
 /** Post a file to the configured channel (the bot must be an admin of the channel). Plain-text caption, no HTML. */
 export async function sendChannelDocument(buffer, filename, caption, mimeType = 'application/vnd.android.package-archive') {
@@ -119,7 +111,7 @@ export async function sendAdminMessage(text, extra) {
 }
 
 /** Admin › Telegram bot › Save. `token` may be empty (keep the stored one). */
-export async function configureBot({ token, channel, webUrl, origin }) {
+export async function configureBot({ token, channel, webUrl, contact, origin }) {
   const current = await botConfig();
   const useToken = token && !token.includes('…') ? token.trim() : current.token;
   if (!useToken) throw Object.assign(new Error('telegramTokenInvalid'), { code: 'telegramTokenInvalid' });
@@ -131,6 +123,7 @@ export async function configureBot({ token, channel, webUrl, origin }) {
   await setSetting('telegramBotUsername', me.username);
   await setSetting('telegramWebhookSecret', secret);
   if (channel !== undefined) await setSetting('telegramChannel', String(channel || '').trim().replace(/^https?:\/\/t\.me\//, '@'));
+  if (contact !== undefined) await setSetting('telegramContact', String(contact || '').trim().replace(/^https?:\/\/t\.me\//, '').replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, ''));
   if (webUrl !== undefined) await setSetting('telegramWebUrl', String(webUrl || '').trim().replace(/\/$/, ''));
   if (!current.adminLinkCode) await setSetting('telegramAdminLinkCode', crypto.randomBytes(9).toString('base64url'));
   invalidateBotConfig();
@@ -165,6 +158,7 @@ export async function botStatus() {
     username: cfg.username,
     channel: cfg.channel,
     webUrl: cfg.webUrl,
+    contact: cfg.contact,
     adminChatLinked: !!cfg.adminChatId,
     adminLinkUrl: cfg.username && cfg.adminLinkCode ? `https://t.me/${cfg.username}?start=admin_${cfg.adminLinkCode}` : '',
     apkUploaded: !!cfg.apkFileId,
@@ -186,10 +180,9 @@ export async function ensureReferralCode(user) {
   throw new Error('Could not create referral code');
 }
 
-export const botLink = (cfg, payload) => `https://t.me/${cfg?.username || OFFICIAL_BOT_USERNAME}${payload ? `?start=${payload}` : ''}`;
+export const botLink = (cfg, payload) => `https://t.me/${cfg.username}${payload ? `?start=${payload}` : ''}`;
 export const referralBotLink = (cfg, user, campaign) => botLink(cfg, `r_${user.referralCode}_${campaign.code}`);
-// Website links are no longer handed out (kept so other files that import it still work). Share the bot link instead.
-export const referralWebLink = () => '';
+export const referralWebLink = (cfg, user, campaign) => (cfg.webUrl ? `${cfg.webUrl}/?ref=${user.referralCode}&c=${campaign.code}` : '');
 
 /** One-time deep link that connects the student's web account to their Telegram account. */
 export async function createLinkUrl(userId) {
@@ -300,44 +293,49 @@ export async function decideTicket(ticketId, decision, via) {
   return t;
 }
 
-// ---------- Channel posts → bot ----------
-/** Buttons for a post in https://t.me/becominganartist: every one opens the bot, where the student gets the app/APK, links the account or tracks referrals. */
-export const channelPostMarkup = (cfg, tag = 'post') => ({
-  inline_keyboard: [
-    [{ text: '🚀 Open in Bot', url: botLink(cfg, `ch_${String(tag).replace(/[^A-Za-z0-9]/g, '').slice(0, 20) || 'post'}`) }],
-    [{ text: '📥 Get the App (APK)', url: botLink(cfg, 'apk') }],
-    [{ text: '🔗 Link account & referrals', url: botLink(cfg, 'account') }, { text: '🎁 Rewards', url: botLink(cfg, 'rewards') }],
-  ],
-});
+// ---------- Bot conversation ----------
+function menuKeyboard(cfg) {
+  const rows = [
+    [{ text: '📱 Share App (APK)', callback_data: 'share_apk' }, { text: '🔗 Share Web Link', callback_data: 'share_link' }],
+    [{ text: '🎯 Milestones & Rewards', callback_data: 'ms' }, { text: '📊 My Progress', callback_data: 'prog' }],
+  ];
+  const extra = [];
+  if (cfg.webUrl) extra.push({ text: '🌐 Open app', url: cfg.webUrl });
+  if (cfg.channel) extra.push({ text: '📢 Channel', url: `https://t.me/${cfg.channel.replace(/^@/, '')}` });
+  if (extra.length) rows.push(extra);
+  return { inline_keyboard: rows };
+}
 
-/** Post text to the official channel with the bot buttons under it (the bot must be an admin of the channel). */
-export async function postToChannel(text, { tag = 'post', buttons = true } = {}) {
+// ---- Channel menu post: same text as the bot menu, but every button is a link that opens the bot (and starts it) ----
+const START_ACTIONS = { share_apk: 'share_apk', ms: 'ms', prog: 'prog' };   // /start payload → same action as the bot's inline button
+const menuText = (user) => `🎨 <b>Becoming an Artist</b>\n${user ? `👋 ${esc(user.name)}\n` : ''}`
+  + `${esc('ጓደኞችዎን ይጋብዙ፣ ግቦችን ይድረሱ እና የኮርስ ክሬዲት ያግኙ።')}\n${esc('Invite friends, reach milestones and earn course credit.')}`;
+
+/** Post the menu (no "Share Web Link") to the configured channel. The bot must be an admin of the channel. */
+export async function postChannelMenu() {
   const cfg = await botConfig();
-  if (!cfg.token) return { ok: false, status: 'not_configured' };
-  const chat = channelRef(cfg.channel) || channelRef(OFFICIAL_CHANNEL_URL);
+  const chat = channelRef(cfg.channel);
+  if (!cfg.token || !cfg.username || !chat) return { ok: false, status: 'not_configured' };
+  const rows = [
+    [{ text: '📱 Share App (APK)', url: botLink(cfg, 'share_apk') }],
+    [{ text: '🎯 Milestones & Rewards', url: botLink(cfg, 'ms') }, { text: '📊 My Progress', url: botLink(cfg, 'prog') }],
+  ];
+  // Buy / sell art → opens the owner's own Telegram chat with the message already typed (if the client supports ?text=; otherwise the chat just opens)
+  if (cfg.contact) {
+    const chatLink = (txt) => `https://t.me/${cfg.contact}?text=${encodeURIComponent(txt)}`;
+    rows.push([
+      { text: '🖼 Buy Art / ስዕል ይግዙ', url: chatLink('Buy Artwork / ስዕል መግዛት እፈልጋለሁ') },
+      { text: '💰 Sell Art / ስዕል ይሽጡ', url: chatLink('Sell Artwork / ስዕል መሸጥ እፈልጋለሁ') },
+    ]);
+  }
+  if (cfg.webUrl) rows.push([{ text: '🌐 Open app', url: cfg.webUrl }]);
   try {
-    const r = await send(chat, esc(text), buttons ? { reply_markup: channelPostMarkup(cfg, tag) } : {});
-    return { ok: true, status: 'sent', messageId: r.message_id, url: chat.startsWith('@') ? `https://t.me/${chat.slice(1)}/${r.message_id}` : '' };
+    const r = await send(chat, menuText(null), { reply_markup: { inline_keyboard: rows } });
+    const id = r?.message_id;
+    return { ok: true, status: 'sent', messageId: id, url: chat.startsWith('@') && id ? `https://t.me/${chat.slice(1)}/${id}` : '' };
   } catch (e) {
     return { ok: false, status: 'failed', error: e.message };
   }
-}
-
-// ---------- Bot conversation ----------
-const channelLink = (cfg) => channelUrl(cfg) || OFFICIAL_CHANNEL_URL;
-const CHANNEL_SHARE_TEXT = 'Becoming an Artist 🎨 — join the official Telegram channel / ቻናላችንን ይቀላቀሉ';
-const APP_SHARE_TEXT = 'Learn art with Becoming an Artist 🎨';
-
-function menuKeyboard(cfg) {
-  const ch = channelLink(cfg);
-  return {
-    inline_keyboard: [
-      [{ text: '🚀 Open App', callback_data: 'open_app' }, { text: '📤 Share App', callback_data: 'share_app' }],
-      [{ text: '📢 Telegram Channel', url: ch }, { text: '📤 Share Telegram Channel', url: shareUrl(ch, CHANNEL_SHARE_TEXT) }],
-      [{ text: '📥 Get APK', callback_data: 'get_apk' }],
-      [{ text: '🎯 Milestones & Rewards', callback_data: 'ms' }, { text: '📊 My Progress', callback_data: 'prog' }],
-    ],
-  };
 }
 
 const sendMenu = (chatId, cfg, user) => send(chatId,
@@ -348,44 +346,7 @@ const sendMenu = (chatId, cfg, user) => send(chatId,
 const sendNeedLink = (chatId, cfg) => send(chatId,
   `🔗 ${esc('መጀመሪያ መለያዎን ያገናኙ፦ መተግበሪያውን ይክፈቱ › ካታሎግ › የማጋሪያ ሰሌዳ › "በቴሌግራም አጋራ"።')}\n`
   + `${esc('Link your account first: open the app › Catalog › Referral board › "Share via Telegram".')}`,
-  { reply_markup: { inline_keyboard: [[{ text: '🚀 Open App', callback_data: 'open_app' }, { text: '📢 Telegram Channel', url: channelLink(cfg) }]] } });
-
-/** Send the stored APK (from /setapk). Returns false when no APK has been uploaded yet. */
-async function sendApkDoc(chatId, cfg, caption, fileId) {
-  const id = fileId || cfg.apkFileId;
-  if (!id) return false;
-  await tg('sendDocument', { chat_id: chatId, document: id, parse_mode: 'HTML', caption: String(caption || '').slice(0, 1024) });
-  return true;
-}
-
-/** "Open App": try the installed app through the deep link; if it is not installed the APK is sent right away. */
-async function sendOpenApp(chatId, cfg) {
-  const body = `🚀 <b>Becoming an Artist</b>\n`
-    + `${esc('መተግበሪያው ከተጫነ ይክፈቱት / If the app is installed, open it')}: <a href="${APP_DEEP_LINK}">${esc('መተግበሪያውን ክፈት / Open the app')}</a>\n\n`
-    + `${esc('አልተጫነም? ከታች ያለውን APK ይጫኑ፣ ከዚያ እንደገና ይክፈቱ / Not installed? Install the APK below, then open it again.')}`;
-  // Telegram may refuse a custom-scheme link in a message; the plain text must still go out.
-  await send(chatId, body).catch(() => send(chatId, `🚀 ${esc('መተግበሪያውን ከስልክዎ ይክፈቱ / Open the app from your phone.')}`));
-  const sent = await sendApkDoc(chatId, cfg,
-    `📱 Becoming an Artist (APK)\n${esc('ከተጫነ በኋላ ከላይ ያለውን "Open the app" ይንኩ / After installing, tap "Open the app" above.')}\n${botLink(cfg, 'app')}`).catch(() => false);
-  if (!sent) {
-    await send(chatId, esc('APK ገና አልተጫነም — ቻናላችንን ይመልከቱ / The APK is not available here yet — check our channel.'),
-      { reply_markup: { inline_keyboard: [[{ text: '📢 Telegram Channel', url: channelLink(cfg) }]] } });
-  }
-}
-
-/** "Share App": a share button for the bot / referral link, and a button to get the APK to forward. */
-async function sendShareApp(chatId, cfg, user, campaign) {
-  let link = botLink(cfg, 'app');
-  let title = '';
-  if (user && campaign) { await ensureReferralCode(user); link = referralBotLink(cfg, user, campaign); title = campaign.title; }
-  const text = campaign?.kind === 'sponsored' && campaign.sponsorName ? `${campaign.title} — ${campaign.sponsorName}` : APP_SHARE_TEXT;
-  await send(chatId,
-    `📤 <b>${esc(title || 'Becoming an Artist')}</b>\n${esc('ይህን ሊንክ ለጓደኞችዎ ያጋሩ / Share this link with your friends')}:\n${link}`,
-    { reply_markup: { inline_keyboard: [
-      [{ text: '📤 Share / አጋራ', url: shareUrl(link, text) }],
-      [{ text: '📥 Share APK', callback_data: user && campaign ? `apk:${campaign.code}` : 'get_apk' }],
-    ] } });
-}
+  cfg.webUrl ? { reply_markup: { inline_keyboard: [[{ text: '🌐 Open app', url: cfg.webUrl }]] } } : {});
 
 async function chooseCampaign(chatId, prefix, cfg, user, sendOne) {
   const list = await ReferralCampaign.find({ isActive: true }).sort({ createdAt: 1 });
@@ -401,7 +362,7 @@ async function sendApk(chatId, cfg, user, campaign) {
   const link = referralBotLink(cfg, user, campaign);
   const fileId = campaign.apkFileId || cfg.apkFileId;
   if (!fileId) {
-    await send(chatId, esc('APK ገና አልተጫነም — የቦት ሊንኩን ያጋሩ / The APK is not uploaded yet — share the bot link instead.'));
+    await send(chatId, esc('APK ገና አልተጫነም — የድር ሊንኩን ያጋሩ / The APK is not uploaded yet — share the web link instead.'));
     return sendLink(chatId, cfg, user, campaign);
   }
   await tg('sendDocument', {
@@ -413,10 +374,11 @@ async function sendApk(chatId, cfg, user, campaign) {
 async function sendLink(chatId, cfg, user, campaign) {
   await ensureReferralCode(user);
   const link = referralBotLink(cfg, user, campaign);
+  const web = referralWebLink(cfg, user, campaign);
   const shareText = campaign.kind === 'sponsored' && campaign.sponsorName
-    ? `${campaign.title} — ${campaign.sponsorName}` : APP_SHARE_TEXT;
+    ? `${campaign.title} — ${campaign.sponsorName}` : 'Learn art with Becoming an Artist 🎨';
   await send(chatId,
-    `🔗 <b>${esc(campaign.title)}</b>\n${esc('የእርስዎ የግል ሊንክ / Your personal link')}:\n${link}`,
+    `🔗 <b>${esc(campaign.title)}</b>\n${esc('የእርስዎ የግል ሊንክ / Your personal link')}:\n${link}${web ? `\n\n🌐 Web: ${web}` : ''}`,
     { reply_markup: { inline_keyboard: [[{ text: '📤 Share / አጋራ', url: `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(shareText)}` }]] } });
 }
 
@@ -471,20 +433,8 @@ async function onStart(m, payload, cfg) {
     await send(chatId, `✅ ${esc('መለያዎ ተገናኝቷል / Your account is linked')}, ${esc(user.name)}!`);
     return sendMenu(chatId, cfg, user);
   }
-  // Buttons under channel posts land here (t.me/<bot>?start=apk | app | account | rewards | ch_<tag>)
-  if (payload === 'apk' || payload === 'app') {
-    const u = await User.findOne({ telegramId: String(from.id) });
-    await sendMenu(chatId, cfg, u);
-    return sendOpenApp(chatId, cfg);
-  }
-  if (payload === 'account') {
-    const u = await User.findOne({ telegramId: String(from.id) });
-    return u ? sendMenu(chatId, cfg, u) : sendNeedLink(chatId, cfg);
-  }
-  if (payload === 'rewards') {
-    await sendMilestones(chatId);
-    const u = await User.findOne({ telegramId: String(from.id) });
-    return sendMenu(chatId, cfg, u);
+  if (START_ACTIONS[payload]) {   // opened from a button under the channel post → run that action right away
+    return onCallback({ data: START_ACTIONS[payload], message: { chat: { id: chatId } }, from }, cfg);
   }
   const ref = payload.match(/^r_([A-Za-z0-9]+)_([A-Za-z0-9]+)$/);
   if (ref) {
@@ -501,7 +451,7 @@ async function onStart(m, payload, cfg) {
 async function onCallback(q, cfg) {
   const data = String(q.data || '');
   const chatId = q.message?.chat?.id;
-  await tg('answerCallbackQuery', { callback_query_id: q.id }).catch(() => {});
+  if (q.id) await tg('answerCallbackQuery', { callback_query_id: q.id }).catch(() => {});
   if (!chatId) return;
 
   if (data.startsWith('tk:')) {
@@ -512,17 +462,6 @@ async function onCallback(q, cfg) {
     return;
   }
   if (data === 'ms') return sendMilestones(chatId);
-  if (data === 'open_app') return sendOpenApp(chatId, cfg);
-  if (data === 'get_apk' || data === 'share_app' || data === 'share_link' || data === 'share_apk') {
-    const me = await User.findOne({ telegramId: String(q.from.id) });
-    if (data === 'get_apk' && !me) {
-      const ok = await sendApkDoc(chatId, cfg, `📱 Becoming an Artist (APK)\n${botLink(cfg, 'app')}`).catch(() => false);
-      return ok ? undefined : send(chatId, esc('APK ገና አልተጫነም / The APK is not uploaded yet.'), { reply_markup: { inline_keyboard: [[{ text: '📢 Telegram Channel', url: channelLink(cfg) }]] } });
-    }
-    if (!me) return sendShareApp(chatId, cfg, null, null);
-    if (data === 'get_apk' || data === 'share_apk') return chooseCampaign(chatId, 'apk', cfg, me, sendApk);
-    return chooseCampaign(chatId, 'sh', cfg, me, sendShareApp);
-  }
 
   const user = await User.findOne({ telegramId: String(q.from.id) });
   if (!user) return sendNeedLink(chatId, cfg);
@@ -531,11 +470,10 @@ async function onCallback(q, cfg) {
   if (data === 'share_apk') return chooseCampaign(chatId, 'apk', cfg, user, sendApk);
   if (data === 'share_link') return chooseCampaign(chatId, 'lnk', cfg, user, sendLink);
   const [kind, code] = data.split(':');
-  if (['apk', 'lnk', 'sh'].includes(kind) && code) {
+  if (['apk', 'lnk'].includes(kind) && code) {
     const c = await ReferralCampaign.findOne({ code, isActive: true });
     if (!c) return send(chatId, esc('Campaign ended.'));
-    if (kind === 'apk') return sendApk(chatId, cfg, user, c);
-    return kind === 'sh' ? sendShareApp(chatId, cfg, user, c) : sendLink(chatId, cfg, user, c);
+    return kind === 'apk' ? sendApk(chatId, cfg, user, c) : sendLink(chatId, cfg, user, c);
   }
   return sendMenu(chatId, cfg, user);
 }
@@ -564,18 +502,6 @@ export async function handleUpdate(update) {
   }
 
   const text = String(m.text || '').trim();
-
-  // Admin chat only: /post <text> → post to the channel with the bot buttons · /channelbuttons → preview of those buttons
-  if (isAdminChat && /^\/post\b/i.test(text)) {
-    const body = text.replace(/^\/post(@\w+)?\s*/i, '');
-    if (!body) return send(chatId, esc('Usage: /post your message — it is posted to the channel with the bot buttons.'));
-    const r = await postToChannel(body, { tag: 'post' });
-    return send(chatId, r.ok ? `✅ Posted${r.url ? `: ${r.url}` : ''}` : `⛔ ${esc(r.error || r.status)}\n${esc('Make sure the bot is an admin of the channel.')}`);
-  }
-  if (isAdminChat && /^\/channelbuttons\b/i.test(text)) {
-    return send(chatId, esc('Preview of the buttons under channel posts (use /post <text> to publish):'), { reply_markup: channelPostMarkup(cfg, 'post') });
-  }
-
   if (text.startsWith('/start')) return onStart(m, text.split(/\s+/)[1] || '', cfg);
   if (text.startsWith('/chatid')) return send(chatId, `chat id: <code>${chatId}</code>`);
   const user = await User.findOne({ telegramId: String(m.from?.id) });

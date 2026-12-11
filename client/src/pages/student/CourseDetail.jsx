@@ -41,9 +41,9 @@ export default function CourseDetail() {
   // `locked` comes from the server: a purchase covers the lessons that existed when it was bought, lessons added later stay
   // locked until the student adds them ("Add new lessons") or unlocks them one by one with tokens. Older answers fall back.
   const canOpen = (l) => (typeof l.locked === 'boolean' ? !l.locked : (access || l.isPreview || l.unlocked));
-  const lockedOwned = access && !free ? c.lessons.filter((l) => !canOpen(l)).length : 0;   // new lessons after the purchase
   // Free = the course itself is free OR it sits inside a free group. Free content never shows a price.
   const free = !!c.isFree || (c.breadcrumb || []).some((b) => b.isFree);
+  const lockedOwned = access && !free ? c.lessons.filter((l) => !canOpen(l)).length : 0;   // new lessons after the purchase
   const creditOn = !!pricing.data?.credit?.active;
 
   // Purchase options: this course, each group above it that has a price, monthly plans

@@ -12,7 +12,7 @@ import { fail } from '../i18n.js';
 import { ah } from '../lib.js';
 import { encrypt, decrypt, mask } from '../secret.js';
 import { listAccounts, invalidateAccounts, pingAccount, syncMedia, receiptUrl, accountFor } from '../cloudinary.js';
-import { configureBot, botStatus, decideTicket } from '../telegram.js';
+import { configureBot, botStatus, decideTicket, postChannelMenu } from '../telegram.js';
 
 const router = Router();
 router.use(requireAdmin);
@@ -127,12 +127,18 @@ router.put('/telegram', ah(async (req, res) => {
   const b = req.body || {};
   try {
     const origin = `${req.protocol}://${req.get('host')}`;
-    const r = await configureBot({ token: str(b.token, 200), channel: b.channel, webUrl: b.webUrl, origin });
+    const r = await configureBot({ token: str(b.token, 200), channel: b.channel, webUrl: b.webUrl, contact: b.contact, origin });
     res.json({ ok: true, ...r, status: await botStatus() });
   } catch (e) {
     if (e.code) return fail(req, res, 400, e.code);
     throw e;
   }
+}));
+
+router.post('/telegram/post-menu', ah(async (_req, res) => {
+  const r = await postChannelMenu();
+  if (!r.ok) return res.status(400).json({ error: r.status === 'not_configured' ? 'Set the bot token and channel first.' : (r.error || 'Could not post to the channel. Make the bot an admin of the channel.') });
+  res.json(r);
 }));
 
 // ---------- Referral / sponsored campaigns ----------

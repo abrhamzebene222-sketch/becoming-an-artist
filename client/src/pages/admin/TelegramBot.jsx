@@ -13,14 +13,14 @@ export default function TelegramBot() {
   const campaigns = useApi('/admin/campaigns');
   const [ticketStatus, setTicketStatus] = useState('pending');
   const tickets = useApi(`/admin/reward-tickets?status=${ticketStatus}`, [ticketStatus]);
-  const [cfg, setCfg] = useState({ token: '', channel: '', webUrl: '' });
+  const [cfg, setCfg] = useState({ token: '', channel: '', webUrl: '', contact: '' });
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState(null);
   const s = status.data;
 
-  useEffect(() => { if (s) setCfg({ token: '', channel: s.channel || '', webUrl: s.webUrl || window.location.origin }); }, [s]);
+  useEffect(() => { if (s) setCfg({ token: '', channel: s.channel || '', webUrl: s.webUrl || window.location.origin, contact: s.contact || '' }); }, [s]);
 
   const saveBot = async (e) => {
     e.preventDefault(); setBusy(true); setErr(''); setMsg('');
@@ -29,6 +29,12 @@ export default function TelegramBot() {
       setMsg(r.webhook?.ok ? t('bot.connected', { name: r.username }) : `${t('bot.connected', { name: r.username })} — ${r.webhook?.error || ''}`);
       status.reload();
     } catch (e2) { setErr(e2.message); }
+    setBusy(false);
+  };
+  const postMenu = async () => {
+    setBusy(true); setErr(''); setMsg('');
+    try { const r = await api('/admin/telegram/post-menu', { method: 'POST' }); setMsg(`✓ Posted to the channel${r.url ? `: ${r.url}` : ''}`); }
+    catch (e2) { setErr(e2.message); }
     setBusy(false);
   };
   const saveCampaign = async (e) => {
@@ -56,10 +62,14 @@ export default function TelegramBot() {
               onChange={(e) => setCfg({ ...cfg, token: e.target.value })} required={!s?.configured} />
           </label>
           <label className="label">{t('bot.channel')}<input className="input" value={cfg.channel} placeholder="@ArtistAbrham" onChange={(e) => setCfg({ ...cfg, channel: e.target.value })} /></label>
+          <label className="label">Buy / Sell Art — your Telegram username<input className="input" value={cfg.contact} placeholder="@YourUsername" onChange={(e) => setCfg({ ...cfg, contact: e.target.value })} /></label>
           <label className="label">{t('bot.webUrl')}<input className="input font-mono text-sm" value={cfg.webUrl} onChange={(e) => setCfg({ ...cfg, webUrl: e.target.value })} /></label>
           {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
           {msg && <p className="text-sm text-mint" role="status">{msg}</p>}
-          <button className="btn-primary self-start" disabled={busy}>{busy ? t('common.sending') : t('bot.save')}</button>
+          <div className="flex gap-3 flex-wrap">
+            <button className="btn-primary self-start" disabled={busy}>{busy ? t('common.sending') : t('bot.save')}</button>
+            {s?.configured && cfg.channel && <button type="button" className="btn-ghost" disabled={busy} onClick={postMenu}>📢 Post menu to channel</button>}
+          </div>
         </form>
 
         <section className="card p-6 flex flex-col gap-4 text-sm">
