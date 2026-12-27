@@ -213,11 +213,8 @@ export function AuthProvider({ children }) {
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
   const signIn = async (mode, payload) => {
-    // Sign-ups that came through a shared referral link (?ref=CODE&c=CAMPAIGN) count toward the sharer's milestone
-    const ref = mode === 'register' ? readReferral() : null;
-    const body = { ...(ref ? { ...payload, ref: ref.ref, refCampaign: ref.c } : payload), deviceId: await getDeviceId() };
+    const body = { ...payload, deviceId: await getDeviceId() };
     const { token, user: u } = await api(`/auth/${mode}`, { method: 'POST', body });
-    if (ref) clearReferral();
     setToken(token);
     setUser(u);
     return u;
@@ -245,26 +242,6 @@ export function fmtDate(d, withTime = true) {
   const locale = getLang() === 'am' ? 'am-ET' : 'en-GB';
   return date.toLocaleString(locale, withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' });
 }
-
-// ---------- Referral link capture (?ref=CODE&c=CAMPAIGN) ----------
-const REF_KEY = 'baa_ref';
-export function captureReferral() {
-  try {
-    const p = new URLSearchParams(window.location.search);
-    const ref = p.get('ref');
-    const c = p.get('c');
-    if (ref && c && /^[A-Za-z0-9]{4,16}$/.test(ref) && /^[A-Za-z0-9]{4,16}$/.test(c)) {
-      localStorage.setItem(REF_KEY, JSON.stringify({ ref, c, at: Date.now() }));
-    }
-  } catch { /* ignore */ }
-}
-function readReferral() {
-  try {
-    const v = JSON.parse(localStorage.getItem(REF_KEY) || 'null');
-    return v && Date.now() - v.at < 30 * 864e5 ? v : null;
-  } catch { return null; }
-}
-function clearReferral() { try { localStorage.removeItem(REF_KEY); } catch { /* ignore */ } }
 
 /**
  * Upload an image through our server to the chosen Cloudinary account.

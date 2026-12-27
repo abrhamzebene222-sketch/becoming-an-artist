@@ -62,7 +62,7 @@ export default function ContentPayOptions({ amount, tokenAmount, purpose, course
         canTokens ? t('payx.payTokensNote', { n: tokens.toLocaleString('en-US'), have: credit.toLocaleString('en-US') }) : t('payx.payTokensShort', { n: (tokens - credit).toLocaleString('en-US') }),
         canTokens ? (
           <>
-            {msg && !msg.ok && <p className="text-sm text-[#F2A7A0]" role="alert">{msg.text}</p>}
+            {msg && !msg.ok && <p className="text-sm text-danger" role="alert">{msg.text}</p>}
             <button type="button" className="btn-primary" disabled={busy} onClick={payTokens}>
               {busy ? t('tokens.working') : t('payx.payTokensButton', { n: tokens.toLocaleString('en-US') })}
             </button>
@@ -76,7 +76,7 @@ export default function ContentPayOptions({ amount, tokenAmount, purpose, course
           <PaymentForm purpose={purpose} amount={amount} courseId={courseId} categoryId={categoryId} lessons={lessons}
             onDone={() => onDone?.('receipt')} />
         ) : (
-          <p className="text-sm text-[#F2D98A] leading-relaxed">
+          <p className="text-sm text-warn leading-relaxed">
             {t('payx.receiptMinLong', { min: etb(min || 0), amount: etb(amount) })}{' '}
             {selectable ? t('payx.selectMoreHint') : ''}
           </p>

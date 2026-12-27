@@ -50,7 +50,7 @@ export default function TeacherApply() {
   if (done) {
     return (
       <div className="max-w-2xl card p-8 flex flex-col gap-3 items-start">
-        <span className="w-12 h-12 rounded-full bg-teal text-[#0B1312] grid place-items-center"><Icon name="check" size={24} /></span>
+        <span className="w-12 h-12 rounded-full bg-teal text-on-teal grid place-items-center"><Icon name="check" size={24} /></span>
         <h1 className="text-2xl font-semibold">{t('teach.thanksTitle')}</h1>
         <p className="text-muted-soft">{t('teach.thanksText')}</p>
       </div>
@@ -165,7 +165,7 @@ export default function TeacherApply() {
         <label className="label">{t('teach.message')}<textarea className="input min-h-20" value={f.message} onChange={set('message')} /></label>
       </Section>
 
-      {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+      {err && <p className="text-sm text-danger" role="alert">{err}</p>}
       <button className="btn-primary self-start px-8" disabled={busy}>{busy ? t('common.sending') : t('teach.submit')}</button>
     </form>
   );

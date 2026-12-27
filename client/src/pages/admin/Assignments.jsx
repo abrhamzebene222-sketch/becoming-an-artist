@@ -4,7 +4,7 @@ import { useI18n } from '../../i18n/index.jsx';
 export default function Assignments() {
   const { t, loc } = useI18n();
   const list = useApi('/admin/assignments');
-  const tone = { sent: 'text-teal-soft', failed: 'text-[#F2A7A0]', not_configured: 'text-[#F2D98A]' };
+  const tone = { sent: 'text-teal-soft', failed: 'text-danger', not_configured: 'text-warn' };
   const label = { sent: t('assignAdmin.sent'), failed: t('assignAdmin.failed'), not_configured: t('assignAdmin.notConfigured') };
   return (
     <div className="flex flex-col gap-6">

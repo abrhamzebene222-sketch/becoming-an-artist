@@ -127,7 +127,7 @@ router.put('/telegram', ah(async (req, res) => {
   const b = req.body || {};
   try {
     const origin = `${req.protocol}://${req.get('host')}`;
-    const r = await configureBot({ token: str(b.token, 200), channel: b.channel, webUrl: b.webUrl, contact: b.contact, origin });
+    const r = await configureBot({ token: str(b.token, 200), channel: b.channel, contact: b.contact, origin });
     res.json({ ok: true, ...r, status: await botStatus() });
   } catch (e) {
     if (e.code) return fail(req, res, 400, e.code);

@@ -83,7 +83,7 @@ export default function AdminGifts() {
           <input type="checkbox" className="accent-teal w-4 h-4" checked={form.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> {t('giftAdmin.active')}
         </label>
         <p className="text-xs text-muted-dim">{t('giftAdmin.notifyHint')}</p>
-        {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+        {err && <p className="text-sm text-danger" role="alert">{err}</p>}
         {msg && <p className="text-sm text-mint" role="status">{msg}</p>}
         <div className="flex gap-2">
           <button className="btn-primary py-2.5" disabled={saving}>{saving ? t('admin.news.saving') : editing ? t('giftAdmin.save') : t('giftAdmin.publish')}</button>
@@ -105,14 +105,14 @@ export default function AdminGifts() {
                 {t('tokens.count', { n: g.amountEtb.toLocaleString('en-US') })} · {t('giftAdmin.claims', { n: g.claimCount })} · {t('giftAdmin.given', { n: g.claimedEtb.toLocaleString('en-US') })}
               </p>
               <p className="text-xs text-muted-dim mt-0.5">
-                <span className={g.status === 'active' ? 'text-mint' : 'text-[#F2D98A]'}>{t(`giftAdmin.status.${g.status}`)}</span>
+                <span className={g.status === 'active' ? 'text-mint' : 'text-warn'}>{t(`giftAdmin.status.${g.status}`)}</span>
                 {g.endsAt ? ` · ${t('giftAdmin.until', { d: fmtDate(g.endsAt, false) })}` : ''} · {fmtDate(g.createdAt, false)}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="px-3 py-2 rounded-lg text-xs border border-line-strong text-muted" aria-pressed={g.isActive} onClick={() => toggle(g)}>{g.isActive ? t('giftAdmin.switchOff') : t('giftAdmin.switchOn')}</button>
               <button type="button" className="px-3 py-2 rounded-lg text-xs border border-line-strong text-mint" onClick={() => edit(g)}>{t('admin.news.edit')}</button>
-              {g.claimCount === 0 && <button type="button" className="px-3 py-2 rounded-lg text-xs border border-[#5A3A37] text-[#F2A7A0]" onClick={() => remove(g)}>{t('admin.news.remove')}</button>}
+              {g.claimCount === 0 && <button type="button" className="px-3 py-2 rounded-lg text-xs border border-danger-line text-danger" onClick={() => remove(g)}>{t('admin.news.remove')}</button>}
             </div>
           </article>
         ))}

@@ -62,7 +62,7 @@ export default function CloudinaryAccounts() {
             </select>
           </label>
           <label className="flex items-center gap-2 text-sm min-h-11"><input type="checkbox" className="accent-teal w-4 h-4" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />{t('cloud.active')}</label>
-          {err && <p className="text-sm text-[#F2A7A0] md:col-span-2" role="alert">{err}</p>}
+          {err && <p className="text-sm text-danger md:col-span-2" role="alert">{err}</p>}
           <div className="flex gap-3 md:col-span-2">
             <button className="btn-primary" disabled={busy}>{busy ? t('common.sending') : t('cloud.save')}</button>
             <button type="button" className="btn-ghost" onClick={() => setForm(null)}>{t('cloud.cancel')}</button>
@@ -79,7 +79,7 @@ export default function CloudinaryAccounts() {
                 <p className="text-xs text-muted font-mono mt-1 break-all">{a.cloudName} · {a.apiKey} · {a.apiSecret}</p>
                 {a.fromEnv && <p className="text-xs text-muted-dim mt-1">{t('cloud.fromEnv')}</p>}
               </div>
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${a.role === 'primary' ? 'bg-teal text-[#0B1312]' : a.role === 'secondary' ? 'bg-teal-active text-mint' : 'bg-line text-muted-soft'}`}>{t(`cloud.roles.${a.role}`)}</span>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${a.role === 'primary' ? 'bg-teal text-on-teal' : a.role === 'secondary' ? 'bg-teal-active text-mint' : 'bg-line text-muted-soft'}`}>{t(`cloud.roles.${a.role}`)}</span>
             </div>
             <div className="flex flex-wrap gap-2 text-sm">
               <button className="btn-ghost py-2 px-3 text-xs" onClick={() => test(a)}>{t('cloud.test')}</button>

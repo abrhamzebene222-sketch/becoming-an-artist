@@ -13,14 +13,14 @@ export default function TelegramBot() {
   const campaigns = useApi('/admin/campaigns');
   const [ticketStatus, setTicketStatus] = useState('pending');
   const tickets = useApi(`/admin/reward-tickets?status=${ticketStatus}`, [ticketStatus]);
-  const [cfg, setCfg] = useState({ token: '', channel: '', webUrl: '', contact: '' });
+  const [cfg, setCfg] = useState({ token: '', channel: '', contact: '' });
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState(null);
   const s = status.data;
 
-  useEffect(() => { if (s) setCfg({ token: '', channel: s.channel || '', webUrl: s.webUrl || window.location.origin, contact: s.contact || '' }); }, [s]);
+  useEffect(() => { if (s) setCfg({ token: '', channel: s.channel || '', contact: s.contact || '' }); }, [s]);
 
   const saveBot = async (e) => {
     e.preventDefault(); setBusy(true); setErr(''); setMsg('');
@@ -33,7 +33,7 @@ export default function TelegramBot() {
   };
   const postMenu = async () => {
     setBusy(true); setErr(''); setMsg('');
-    try { const r = await api('/admin/telegram/post-menu', { method: 'POST' }); setMsg(`✓ Posted to the channel${r.url ? `: ${r.url}` : ''}`); }
+    try { const r = await api('/admin/telegram/post-menu', { method: 'POST' }); setMsg(`✓ ${t('bot.menuPosted')}${r.url ? `: ${r.url}` : ''}`); }
     catch (e2) { setErr(e2.message); }
     setBusy(false);
   };
@@ -62,20 +62,20 @@ export default function TelegramBot() {
               onChange={(e) => setCfg({ ...cfg, token: e.target.value })} required={!s?.configured} />
           </label>
           <label className="label">{t('bot.channel')}<input className="input" value={cfg.channel} placeholder="@ArtistAbrham" onChange={(e) => setCfg({ ...cfg, channel: e.target.value })} /></label>
-          <label className="label">Buy / Sell Art — your Telegram username<input className="input" value={cfg.contact} placeholder="@YourUsername" onChange={(e) => setCfg({ ...cfg, contact: e.target.value })} /></label>
-          <label className="label">{t('bot.webUrl')}<input className="input font-mono text-sm" value={cfg.webUrl} onChange={(e) => setCfg({ ...cfg, webUrl: e.target.value })} /></label>
-          {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+          <label className="label">{t('bot.contact')}<input className="input" value={cfg.contact} placeholder="@YourUsername" onChange={(e) => setCfg({ ...cfg, contact: e.target.value })} /></label>
+          <p className="text-xs text-muted">{t('bot.contactHint')}</p>
+          {err && <p className="text-sm text-danger" role="alert">{err}</p>}
           {msg && <p className="text-sm text-mint" role="status">{msg}</p>}
           <div className="flex gap-3 flex-wrap">
             <button className="btn-primary self-start" disabled={busy}>{busy ? t('common.sending') : t('bot.save')}</button>
-            {s?.configured && cfg.channel && <button type="button" className="btn-ghost" disabled={busy} onClick={postMenu}>📢 Post menu to channel</button>}
+            {s?.configured && cfg.channel && <button type="button" className="btn-ghost" disabled={busy} onClick={postMenu}>📢 {t('bot.postMenu')}</button>}
           </div>
         </form>
 
         <section className="card p-6 flex flex-col gap-4 text-sm">
           <div>
             <h3 className="font-semibold">{t('bot.adminChat')}</h3>
-            <p className={s?.adminChatLinked ? 'text-teal-soft' : 'text-[#F2D98A]'}>{s?.adminChatLinked ? `✓ ${t('bot.adminLinked')}` : t('bot.adminNotLinked')}</p>
+            <p className={s?.adminChatLinked ? 'text-teal-soft' : 'text-warn'}>{s?.adminChatLinked ? `✓ ${t('bot.adminLinked')}` : t('bot.adminNotLinked')}</p>
             {s?.adminLinkUrl && (
               <p className="mt-2 text-muted-soft">{t('bot.linkAdmin')}: <a href={s.adminLinkUrl} target="_blank" rel="noreferrer" className="break-all">{s.adminLinkUrl}</a></p>
             )}
@@ -89,7 +89,7 @@ export default function TelegramBot() {
             <div>
               <h3 className="font-semibold">{t('bot.webhook')}</h3>
               <p className="text-muted-soft font-mono text-xs break-all">{s.webhook.url || '—'}</p>
-              {s.webhook.lastError && <p className="text-[#F2A7A0] text-xs">{t('bot.webhookErr', { e: s.webhook.lastError })}</p>}
+              {s.webhook.lastError && <p className="text-danger text-xs">{t('bot.webhookErr', { e: s.webhook.lastError })}</p>}
             </div>
           )}
         </section>
@@ -101,7 +101,7 @@ export default function TelegramBot() {
           {!edit && <button className="btn-primary" onClick={() => { setErr(''); setEdit(structuredClone(EMPTY)); }}>{t('bot.newCampaign')}</button>}
         </div>
         {edit && (
-          <form onSubmit={saveCampaign} className="card p-6 flex flex-col gap-4 border-cyan-300/30">
+          <form onSubmit={saveCampaign} className="card p-6 flex flex-col gap-4 border-info-bar/30">
             <div className="grid md:grid-cols-2 gap-4">
               <label className="label">{t('bot.kind')}
                 <select className="input" value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value })}>
@@ -132,7 +132,7 @@ export default function TelegramBot() {
               ))}
               <button type="button" className="text-sm text-teal-soft self-start" onClick={() => setEdit({ ...edit, milestones: [...ms, { shares: 0, rewardEtb: 0, rewardText: '' }] })}>{t('bot.addMilestone')}</button>
             </fieldset>
-            {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+            {err && <p className="text-sm text-danger" role="alert">{err}</p>}
             <div className="flex gap-3">
               <button className="btn-primary">{t('bot.saveCampaign')}</button>
               <button type="button" className="btn-ghost" onClick={() => setEdit(null)}>{t('cloud.cancel')}</button>
@@ -147,7 +147,7 @@ export default function TelegramBot() {
                   <span className="eyebrow">{t(`bot.kinds.${c.kind}`)} · {t('bot.code')} <code>{c.code}</code></span>
                   <h3 className="font-semibold">{loc(c, 'title')}{c.sponsorName ? ` · ${c.sponsorName}` : ''}</h3>
                 </div>
-                <span className="text-sm text-cyan-200 shrink-0">{t('bot.shareCount', { n: c.shareCount })}</span>
+                <span className="text-sm text-info shrink-0">{t('bot.shareCount', { n: c.shareCount })}</span>
               </div>
               <p className="text-xs text-muted">{c.milestones.map((m) => `${m.shares} → ${[m.rewardEtb ? etb(m.rewardEtb) : '', m.rewardText].filter(Boolean).join(' + ')}`).join(' · ')}</p>
               <div className="flex gap-2 mt-1">
@@ -165,7 +165,7 @@ export default function TelegramBot() {
           <div className="flex gap-2" role="tablist">
             {['pending', 'approved', 'rejected'].map((st) => (
               <button key={st} role="tab" aria-selected={ticketStatus === st} onClick={() => setTicketStatus(st)}
-                className={`chip ${ticketStatus === st ? 'border-teal bg-teal-active text-white' : 'border-line-strong text-muted-soft'}`}>{t(`common.status.${st}`)}</button>
+                className={`chip ${ticketStatus === st ? 'border-teal bg-teal-active text-strong' : 'border-line-strong text-muted-soft'}`}>{t(`common.status.${st}`)}</button>
             ))}
           </div>
         </div>

@@ -25,7 +25,7 @@ export default function TeacherApplications() {
         <div className="flex flex-wrap gap-2" role="tablist">
           {['', ...STATUSES].map((s) => (
             <button key={s || 'all'} role="tab" aria-selected={filter === s} onClick={() => setFilter(s)}
-              className={`px-4 py-2.5 rounded-xl text-sm ${filter === s ? 'bg-teal text-[#0B1312] font-semibold' : 'border border-line-strong text-muted-soft'}`}>
+              className={`px-4 py-2.5 rounded-xl text-sm ${filter === s ? 'bg-teal text-on-teal font-semibold' : 'border border-line-strong text-muted-soft'}`}>
               {s ? t(`common.status.${s}`) : t('common.all')}
             </button>
           ))}

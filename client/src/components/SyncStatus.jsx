@@ -31,8 +31,8 @@ export default function SyncStatus() {
   }, [working]);
 
   let note = null;
-  if (!online || status === 'offline') note = { key: 'sync.offline', icon: 'wifiOff', tone: 'text-[#F2D98A]' };
-  else if (status === 'error') note = { key: 'sync.error', icon: 'wifiOff', tone: 'text-[#F2D98A]' };
+  if (!online || status === 'offline') note = { key: 'sync.offline', icon: 'wifiOff', tone: 'text-warn' };
+  else if (status === 'error') note = { key: 'sync.error', icon: 'wifiOff', tone: 'text-warn' };
   else if (slow) note = { key: 'sync.syncing', tone: 'text-muted-soft' };
 
   return (

@@ -236,7 +236,7 @@ export default {
     title: 'Rewards & referrals', text: 'Share the app through our Telegram bot. Reach a milestone, the instructor approves it, and you get course credit.',
     credit: 'Your course credit', linkTelegram: 'Open the Telegram bot', linked: 'Telegram linked', notLinked: 'Not linked yet',
     progress: '{n} of {goal} people', done: 'All milestones reached', milestones: 'Milestones', tickets: 'Reward requests', noTickets: 'No reward requests yet.',
-    botLink: 'Your bot link', webLink: 'Your web link', copy: 'Copy', copied: 'Copied!', spend: 'Spend credit in the catalog: open a course and choose "Unlock with credit".',
+    botLink: 'Your bot link', copy: 'Copy', copied: 'Copied!', spend: 'Spend credit in the catalog: open a course and choose "Unlock with credit".',
     history: 'Credit history', noCampaigns: 'No active campaigns right now.', sponsored: 'Sponsored',
     reasons: { referral_reward: 'Referral reward', unlock_course: 'Unlocked a course', unlock_group: 'Unlocked a group', admin: 'Adjustment by instructor' },
   },
@@ -264,7 +264,7 @@ export default {
   },
   bot: {
     title: 'Telegram bot & referrals', setup: 'Bot settings', token: 'Bot token (from @BotFather)', channel: 'Channel / group username',
-    webUrl: 'Public web address (shared links)', save: 'Save & connect', connected: 'Connected as @{name}', notConnected: 'Not connected',
+    save: 'Save & connect', connected: 'Connected as @{name}', notConnected: 'Not connected',
     adminChat: 'Admin chat', adminLinked: 'Linked — tickets and assignment PDFs arrive there', adminNotLinked: 'Not linked yet',
     linkAdmin: 'Open this link in Telegram (from the admin account) to link the admin chat',
     apk: 'APK file', apkOk: 'Uploaded', apkHow: 'Send the APK file to the bot from the admin chat with the caption /setapk (or /setapk CODE for one campaign).',

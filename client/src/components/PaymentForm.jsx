@@ -77,7 +77,7 @@ export default function PaymentForm({ purpose, amount, courseId, bookingId, cate
             <span className="text-muted">{t('payx.tokensYouGet')}</span><strong className="text-mint text-base">{t('tokens.count', { n })}</strong>
           </p>
         )}
-        <span className="text-muted">{t('pay.transferExactly')}</span> <strong className="text-white">{etb(amount)}</strong><br />
+        <span className="text-muted">{t('pay.transferExactly')}</span> <strong className="text-strong">{etb(amount)}</strong><br />
         <span className="text-muted">{t('pay.accountName')}:</span> {acct?.name || '—'}<br />
         <span className="text-muted">{method === 'CBE' ? t('pay.cbeAccount') : t('pay.telebirrNumber')}:</span> {acct?.number || '—'}
       </div>
@@ -86,7 +86,7 @@ export default function PaymentForm({ purpose, amount, courseId, bookingId, cate
           placeholder={method === 'CBE' ? t('pay.refPlaceholderCbe') : t('pay.refPlaceholderTb')} />
       </label>
       {needsAck && minimum > 0 && (
-        <div className="rounded-xl border border-[#5A4A2A] bg-[#241E12] p-3.5 text-[13px] leading-relaxed text-[#F2D98A] flex gap-2.5" role="note">
+        <div className="rounded-xl border border-warn-edge bg-warn-tint p-3.5 text-[13px] leading-relaxed text-warn flex gap-2.5" role="note">
           <Icon name="lock" size={16} className="mt-0.5 shrink-0" />
           <span>{t(topup ? 'payx.warnTopup' : 'payx.warnContent', { min: minimum.toLocaleString('en-US') })}</span>
         </div>
@@ -102,7 +102,7 @@ export default function PaymentForm({ purpose, amount, courseId, bookingId, cate
           <span>{t('payx.understand')}</span>
         </label>
       )}
-      {msg && !msg.ok && <p className="text-sm text-[#F2A7A0]" role="alert">{msg.text}</p>}
+      {msg && !msg.ok && <p className="text-sm text-danger" role="alert">{msg.text}</p>}
       <button className="btn-primary" disabled={busy || !file || !ref || (needsAck && !agree)}>{busy ? t('pay.uploading') : t('pay.submit')}</button>
       <p className="text-xs text-muted-dim">{t('pay.note')}</p>
     </form>

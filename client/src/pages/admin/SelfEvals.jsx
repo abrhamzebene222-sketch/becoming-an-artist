@@ -85,16 +85,16 @@ function Editor({ lessonId, onChanged, onClose }) {
 
       <BlockEditor value={blocks} onChange={setBlocks} />
 
-      {msg.text && <p className={`text-sm ${msg.kind === 'err' ? 'text-[#F2A7A0]' : 'text-teal-soft'}`} role={msg.kind === 'err' ? 'alert' : 'status'}>{msg.text}</p>}
+      {msg.text && <p className={`text-sm ${msg.kind === 'err' ? 'text-danger' : 'text-teal-soft'}`} role={msg.kind === 'err' ? 'alert' : 'status'}>{msg.text}</p>}
       <div className="flex gap-2 flex-wrap items-center">
         <button type="button" className="btn-primary" disabled={busy || price === ''} onClick={save}>{busy ? t('common.loading') : t('common.save')}</button>
         {data.selfEval && !askDelete && data.buyers === 0 && (
-          <button type="button" className="btn-ghost text-[#F2A7A0]" disabled={busy} onClick={() => setAskDelete(true)}>{t('common.delete')}</button>
+          <button type="button" className="btn-ghost text-danger" disabled={busy} onClick={() => setAskDelete(true)}>{t('common.delete')}</button>
         )}
         {askDelete && (
           <>
             <span className="text-sm">{t('selfEvalAdmin.deleteConfirm')}</span>
-            <button type="button" className="btn-ghost text-[#F2A7A0]" disabled={busy} onClick={remove}>{t('selfEvalAdmin.yesDelete')}</button>
+            <button type="button" className="btn-ghost text-danger" disabled={busy} onClick={remove}>{t('selfEvalAdmin.yesDelete')}</button>
             <button type="button" className="btn-ghost" onClick={() => setAskDelete(false)}>{t('tokens.no')}</button>
           </>
         )}
@@ -153,7 +153,7 @@ export default function SelfEvals() {
             </span>
             <span className="text-xs text-right shrink-0 flex flex-col gap-0.5">
               <span className="text-teal-soft">{t('tokens.count', { n: Number(e.priceEtb).toLocaleString('en-US') })}</span>
-              {!e.isPublished && <span className="text-[#F2D98A]">{t('selfEvalAdmin.hidden')}</span>}
+              {!e.isPublished && <span className="text-warn">{t('selfEvalAdmin.hidden')}</span>}
               {e.buyers > 0 && <span className="text-muted">{t('selfEvalAdmin.buyers', { n: e.buyers })}</span>}
             </span>
           </button>

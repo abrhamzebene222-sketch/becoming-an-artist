@@ -34,12 +34,12 @@ export default function TokenUnlock({ type, id, price, onDone, className = '' })
     <div className={`rounded-xl border border-line-strong bg-ink p-4 flex flex-col gap-3 ${className}`} role="group" aria-label={label}>
       <p className="text-sm">{t('tokens.confirm', { n: price.toLocaleString('en-US'), have: t('tokens.count', { n: (have ?? 0).toLocaleString('en-US') }) })}</p>
       {have != null && !enough && (
-        <p className="text-sm text-[#F2D98A]">
+        <p className="text-sm text-warn">
           {t('tokens.notEnough', { n: (price - have).toLocaleString('en-US') })}{' '}
           <Link to="/rewards" className="underline text-teal-soft">{t('tokens.buyMore')}</Link>
         </p>
       )}
-      {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+      {err && <p className="text-sm text-danger" role="alert">{err}</p>}
       <div className="flex gap-2 flex-wrap">
         <button type="button" className="btn-primary" disabled={step === 'working' || !enough} onClick={go}>{step === 'working' ? t('tokens.working') : t('tokens.yes')}</button>
         <button type="button" className="btn-ghost" disabled={step === 'working'} onClick={() => setStep('idle')}>{t('tokens.no')}</button>

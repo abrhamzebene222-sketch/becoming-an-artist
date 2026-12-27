@@ -54,7 +54,7 @@ export default function LessonEditor() {
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn-primary py-2" onClick={save}>{t('blocks.saveContent')}</button>
           <button className="btn-ghost py-2" onClick={() => window.close()}>{t('blocks.closeWindow')}</button>
-          {msg.text && <span role="status" className={`text-sm ${msg.error ? 'text-[#F2A7A0]' : 'text-mint'}`}>{msg.text}</span>}
+          {msg.text && <span role="status" className={`text-sm ${msg.error ? 'text-danger' : 'text-mint'}`}>{msg.text}</span>}
         </div>
       </div>
     </div>

@@ -236,7 +236,7 @@ export default {
     title: 'ሽልማቶች እና ግብዣዎች', text: 'መተግበሪያውን በቴሌግራም ቦታችን ያጋሩ። ግቡን ሲያሳኩ አስተማሪው ያጸድቃል፣ እርስዎም የኮርስ ክሬዲት ያገኛሉ።',
     credit: 'የኮርስ ክሬዲትዎ', linkTelegram: 'የቴሌግራም ቦቱን ይክፈቱ', linked: 'ቴሌግራም ተገናኝቷል', notLinked: 'ገና አልተገናኘም',
     progress: '{n} ከ{goal} ሰዎች', done: 'ሁሉም ግቦች ተሳክተዋል', milestones: 'ግቦች', tickets: 'የሽልማት ጥያቄዎች', noTickets: 'ገና የሽልማት ጥያቄ የለም።',
-    botLink: 'የቦት ሊንክዎ', webLink: 'የድር ሊንክዎ', copy: 'ቅዳ', copied: 'ተቀድቷል!', spend: 'ክሬዲቱን በካታሎጉ ይጠቀሙ፦ ኮርስ ከፍተው "በክሬዲት ክፈት" ይምረጡ።',
+    botLink: 'የቦት ሊንክዎ', copy: 'ቅዳ', copied: 'ተቀድቷል!', spend: 'ክሬዲቱን በካታሎጉ ይጠቀሙ፦ ኮርስ ከፍተው "በክሬዲት ክፈት" ይምረጡ።',
     history: 'የክሬዲት ታሪክ', noCampaigns: 'ለጊዜው ንቁ ዘመቻ የለም።', sponsored: 'ስፖንሰር',
     reasons: { referral_reward: 'የግብዣ ሽልማት', unlock_course: 'ኮርስ ተከፍቷል', unlock_group: 'ቡድን ተከፍቷል', admin: 'በአስተማሪው የተደረገ ማስተካከያ' },
   },
@@ -264,7 +264,7 @@ export default {
   },
   bot: {
     title: 'ቴሌግራም ቦት እና ግብዣዎች', setup: 'የቦት ቅንብሮች', token: 'የቦት ቶክን (ከ@BotFather)', channel: 'የቻናል / ቡድን ስም',
-    webUrl: 'የድር አድራሻ (ለሚጋሩ ሊንኮች)', save: 'አስቀምጥ እና አገናኝ', connected: 'እንደ @{name} ተገናኝቷል', notConnected: 'አልተገናኘም',
+    save: 'አስቀምጥ እና አገናኝ', connected: 'እንደ @{name} ተገናኝቷል', notConnected: 'አልተገናኘም',
     adminChat: 'የአስተዳዳሪ ቻት', adminLinked: 'ተገናኝቷል — ጥያቄዎች እና የአሳይንመንት PDF እዚያ ይደርሳሉ', adminNotLinked: 'ገና አልተገናኘም',
     linkAdmin: 'የአስተዳዳሪ ቻቱን ለማገናኘት ይህን ሊንክ በቴሌግራም (ከአስተዳዳሪው መለያ) ይክፈቱ',
     apk: 'የAPK ፋይል', apkOk: 'ተጭኗል', apkHow: 'የAPK ፋይሉን ከአስተዳዳሪ ቻቱ ለቦቱ /setapk በሚል መግለጫ ይላኩ (ለአንድ ዘመቻ /setapk CODE)።',

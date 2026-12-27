@@ -42,7 +42,7 @@ export default function TokenTopUp({ onDone, compact = false }) {
             <input type="number" inputMode="numeric" min={min ?? undefined} max={max ?? undefined} step="1" className="input" value={raw} onChange={(e) => setRaw(e.target.value)} />
           </label>
           {min != null && (
-            <p className={`text-xs ${raw && !valid ? 'text-[#F2A7A0]' : 'text-muted-dim'}`}>
+            <p className={`text-xs ${raw && !valid ? 'text-danger' : 'text-muted-dim'}`}>
               {raw && !valid ? t('tokens.invalid', { min, max }) : t('payx.topupMin', { min: min.toLocaleString('en-US') })}
             </p>
           )}

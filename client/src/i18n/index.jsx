@@ -16,6 +16,7 @@ import { en as deleteEn, am as deleteAm } from './deleteExtra.js';
 import { en as updateEn, am as updateAm } from './updateExtra.js';
 import { en as progressEn, am as progressAm } from './progressExtra.js';
 import { en as purchaseEn, am as purchaseAm } from './purchaseExtra.js';
+import { en as artEn, am as artAm } from './artExtra.js';
 
 // Merge extra string files on top of the main dictionaries (nested objects are merged, not replaced).
 function merge(base, extra) {
@@ -27,8 +28,8 @@ function merge(base, extra) {
 }
 
 const DICTS = {
-  en: [tutoringEn, blocksEn, tokensEn, stepsEn, selfEvalEn, newsEn, exportEn, creditEn, deviceEn, deleteEn, updateEn, progressEn, purchaseEn].reduce(merge, en),
-  am: [tutoringAm, blocksAm, tokensAm, stepsAm, selfEvalAm, newsAm, exportAm, creditAm, deviceAm, deleteAm, updateAm, progressAm, purchaseAm].reduce(merge, am),
+  en: [tutoringEn, blocksEn, tokensEn, stepsEn, selfEvalEn, newsEn, exportEn, creditEn, deviceEn, deleteEn, updateEn, progressEn, purchaseEn, artEn].reduce(merge, en),
+  am: [tutoringAm, blocksAm, tokensAm, stepsAm, selfEvalAm, newsAm, exportAm, creditAm, deviceAm, deleteAm, updateAm, progressAm, purchaseAm, artAm].reduce(merge, am),
 };
 const KEY = 'baa_lang';
 

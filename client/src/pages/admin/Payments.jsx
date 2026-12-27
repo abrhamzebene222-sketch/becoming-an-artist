@@ -28,7 +28,7 @@ export default function Payments() {
         <div className="flex flex-wrap gap-2" role="tablist">
           {['pending', 'approved', 'rejected'].map((s) => (
             <button key={s} role="tab" aria-selected={status === s} onClick={() => setStatus(s)}
-              className={`px-4 py-2.5 rounded-xl text-sm ${status === s ? 'bg-teal text-[#0B1312] font-semibold' : 'border border-line-strong text-muted-soft'}`}>
+              className={`px-4 py-2.5 rounded-xl text-sm ${status === s ? 'bg-teal text-on-teal font-semibold' : 'border border-line-strong text-muted-soft'}`}>
               {t(`common.status.${s}`)}
             </button>
           ))}
@@ -42,7 +42,7 @@ export default function Payments() {
               <a href={p.receiptUrl} target="_blank" rel="noreferrer" title={t('admin.payments.openReceipt')}>
                 <img src={p.receiptUrl} alt={t('pay.screenshot')} loading="lazy" className="w-full max-h-72 object-contain bg-ink-deep rounded-xl border border-line" />
               </a>
-            ) : <p className="text-sm text-[#F2D98A]">{t('assign.noReceipt')}</p>}
+            ) : <p className="text-sm text-warn">{t('assign.noReceipt')}</p>}
             <div className="flex justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-semibold">{p.user?.name}</p>
@@ -70,7 +70,7 @@ export default function Payments() {
                 </dd>
               )}
               {p.belowMinimum && (
-                <dd className="col-span-2 my-1 rounded-xl border border-[#5A3A37] bg-[#2A1B1A] p-3 text-[13px] text-[#F2A7A0]" role="note">
+                <dd className="col-span-2 my-1 rounded-xl border border-danger-line bg-danger-bg p-3 text-[13px] text-danger" role="note">
                   {t('payAdmin.belowMin', { min: etb(p.minimumEtb) })}
                 </dd>
               )}

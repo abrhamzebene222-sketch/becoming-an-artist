@@ -71,7 +71,7 @@ export default function SelfEvalBuy({ lessonId }) {
               </span>
             </p>
           )}
-          {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+          {err && <p className="text-sm text-danger" role="alert">{err}</p>}
         </>
       )}
       {step === 'choose' && (
@@ -84,19 +84,19 @@ export default function SelfEvalBuy({ lessonId }) {
             ? <button type="button" className="btn-ghost justify-center" onClick={unsave}>{t('selfEval.removeCart')}</button>
             : <button type="button" className="btn-ghost justify-center" onClick={save}><Icon name="plus" size={16} />{t('selfEval.addCart')}</button>}
           <button type="button" className="text-sm text-muted underline self-start" onClick={() => setStep('idle')}>{t('tokens.no')}</button>
-          {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+          {err && <p className="text-sm text-danger" role="alert">{err}</p>}
         </>
       )}
       {(step === 'confirm' || step === 'working') && (
         <div className="flex flex-col gap-3" role="group" aria-label={t('selfEval.lessonBtn')}>
           <p className="text-sm">{t('tokens.confirm', { n: n(d.priceEtb), have: t('tokens.count', { n: n(d.balance) }) })}</p>
           {!enough && (
-            <p className="text-sm text-[#F2D98A]">
+            <p className="text-sm text-warn">
               {t('tokens.notEnough', { n: n(d.priceEtb - d.balance) })}{' '}
               <Link to="/rewards" className="underline text-teal-soft">{t('tokens.buyMore')}</Link>
             </p>
           )}
-          {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+          {err && <p className="text-sm text-danger" role="alert">{err}</p>}
           <div className="flex gap-2 flex-wrap">
             <button type="button" className="btn-primary" disabled={step === 'working' || !enough} onClick={buy}>{step === 'working' ? t('tokens.working') : t('selfEval.yes')}</button>
             {!d.inCart && <button type="button" className="btn-ghost" disabled={step === 'working'} onClick={save}>{t('selfEval.addCart')}</button>}

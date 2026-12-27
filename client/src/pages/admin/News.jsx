@@ -95,7 +95,7 @@ export default function AdminNews() {
           <input type="checkbox" checked={form.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> {t('admin.news.visible')}
         </label>
 
-        {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+        {err && <p className="text-sm text-danger" role="alert">{err}</p>}
         <div className="flex gap-2">
           <button className="btn-primary py-2.5" disabled={saving}>{saving ? t('admin.news.saving') : t('admin.news.save')}</button>
           {editingId && <button type="button" className="btn-ghost py-2.5" onClick={reset}>{t('admin.news.cancel')}</button>}
@@ -114,7 +114,7 @@ export default function AdminNews() {
             <div className="flex flex-wrap gap-2">
               <button type="button" className="px-3 py-2 rounded-lg text-xs border border-line-strong text-muted" onClick={() => toggle(n)} aria-pressed={n.isActive}>{n.isActive ? t('admin.news.visible') : t('admin.news.hidden')}</button>
               <button type="button" className="px-3 py-2 rounded-lg text-xs border border-line-strong text-mint" onClick={() => edit(n)}>{t('admin.news.edit')}</button>
-              <button type="button" className="px-3 py-2 rounded-lg text-xs border border-[#5A3A37] text-[#F2A7A0]" onClick={() => remove(n)}>{t('admin.news.remove')}</button>
+              <button type="button" className="px-3 py-2 rounded-lg text-xs border border-danger-line text-danger" onClick={() => remove(n)}>{t('admin.news.remove')}</button>
             </div>
           </article>
         ))}

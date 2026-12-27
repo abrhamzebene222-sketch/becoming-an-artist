@@ -28,15 +28,15 @@ export default function Promos() {
       </div>
       {[1, 2, 3].map((b) => (
         <section key={b} className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold flex items-center gap-2"><span aria-hidden="true" className="w-1.5 h-6 rounded-full bg-cyan-300" />{t(`promoAdmin.board${b}`)}</h2>
+          <h2 className="text-lg font-semibold flex items-center gap-2"><span aria-hidden="true" className="w-1.5 h-6 rounded-full bg-info-bar" />{t(`promoAdmin.board${b}`)}</h2>
           {b === 1 && <p className="text-sm text-muted max-w-2xl">{t('promoAdmin.board1Note')}</p>}
           <div className="grid xl:grid-cols-2 gap-4">
             {list.filter((p) => p.board === b).map((p) => {
               const f = (k) => ({ value: p[k] || '', onChange: (e) => upd(p.id, { [k]: e.target.value }) });
               return (
-                <article key={p.id} className="card p-5 flex flex-col gap-3 border-cyan-300/20">
+                <article key={p.id} className="card p-5 flex flex-col gap-3 border-info-bar/20">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="eyebrow text-cyan-200">{t('promoAdmin.unit', { n: p.slot + 1 })}</span>
+                    <span className="eyebrow text-info">{t('promoAdmin.unit', { n: p.slot + 1 })}</span>
                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-teal w-4 h-4" checked={p.isActive} onChange={(e) => upd(p.id, { isActive: e.target.checked })} />{t('promoAdmin.active')}</label>
                   </div>
                   <ImageUploader value={p.image} folder={b === 1 ? 'news' : 'promos'} replaceOnUpload onChange={(img) => setImage(p, img)} />

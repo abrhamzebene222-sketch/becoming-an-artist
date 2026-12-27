@@ -12,7 +12,7 @@ import {
   scopeLessonIds, grantPurchase, upgradeQuote, pickUpgrade, addCoveredLessons,
 } from '../lib.js';
 import {
-  botConfig, handleUpdate, createLinkUrl, ensureReferralCode, referralBotLink, referralWebLink, isBotReady,
+  botConfig, handleUpdate, createLinkUrl, ensureReferralCode, referralBotLink, referralChannelLink, isBotReady,
 } from '../telegram.js';
 
 const router = Router();
@@ -71,8 +71,9 @@ router.get('/me/referrals', requireAuth, ah(async (req, res) => {
     id: c.id, code: c.code, kind: c.kind, title: c.title, titleAm: c.titleAm, description: c.description,
     sponsorName: c.sponsorName, milestones: c.milestones,
     shares: await ReferralShare.countDocuments({ referrer: u._id, campaign: c._id }),
-    botLink: cfg.username && u.referralCode ? referralBotLink(cfg, u, c) : '',
-    webLink: u.referralCode ? referralWebLink(cfg, u, c) : '',
+    // Links appear once Telegram is linked: without it the bot cannot tell a friend from the sharer's own account
+    botLink: cfg.username && u.referralCode && u.telegramId ? referralBotLink(cfg, u, c) : '',
+    channelLink: cfg.username && u.referralCode && u.telegramId ? referralChannelLink(cfg, u, c) : '',
   })));
   res.json({
     telegramUsername: u.telegramUsername || '', telegramLinked: !!u.telegramId, creditEtb: u.creditEtb || 0,

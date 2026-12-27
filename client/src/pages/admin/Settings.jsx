@@ -52,7 +52,7 @@ export default function Settings() {
         <div><h1 className="text-3xl font-semibold">{t('admin.settings.title')}</h1><p className="text-sm text-muted mt-1">{t('admin.settings.subtitle')}</p></div>
         <div className="flex items-center gap-3">
           {msg && <span className="text-sm text-mint" role="status">{msg}</span>}
-          {err && <span className="text-sm text-[#F2A7A0]" role="alert">{err}</span>}
+          {err && <span className="text-sm text-danger" role="alert">{err}</span>}
           <button className="btn-primary" onClick={saveAll}>{t('admin.settings.save')}</button>
         </div>
       </div>
@@ -114,14 +114,14 @@ export default function Settings() {
                 <input type="number" min="0.1" max="10" step="0.1" className="input" value={s.defaultCreditHours ?? ''} onChange={(e) => setS({ ...s, defaultCreditHours: e.target.value })} />
               </label>
             </div>
-            <p className={`text-sm ${Number(s.creditHourRateEtb) > 0 ? 'text-mint' : 'text-[#F2D98A]'}`} role="status">
+            <p className={`text-sm ${Number(s.creditHourRateEtb) > 0 ? 'text-mint' : 'text-warn'}`} role="status">
               {Number(s.creditHourRateEtb) > 0 ? t('credit.on') : t('credit.off')}
             </p>
             {Number(s.creditHourRateEtb) > 0 && (
               <p className="text-sm text-teal-soft">{t('credit.example', { h: 1.4, rate: Number(s.creditHourRateEtb), price: Math.round(1.4 * Number(s.creditHourRateEtb)) })}</p>
             )}
           </div>
-          <div className="rounded-xl border border-[#5A4A2A] bg-[#241E12]/60 p-4 flex flex-col gap-3">
+          <div className="rounded-xl border border-warn-edge bg-warn-tint/60 p-4 flex flex-col gap-3">
             <h3 className="font-semibold">{t('minAdmin.title')}</h3>
             <p className="text-sm text-muted-soft leading-relaxed">{t('minAdmin.text')}</p>
             <div className="grid sm:grid-cols-2 gap-3">
@@ -193,7 +193,7 @@ export default function Settings() {
                       <tr key={k} className="border-t border-line"><td className="py-1">{t(`assign.type.${k}`)}</td><td>{r || '—'}×</td><td>{etb(Math.round(base * r))}</td></tr>
                     ))}</tbody>
                   </table>
-                ) : <p className="text-[#F2D98A]" role="alert">{t('assignFee.noBase')}</p>}
+                ) : <p className="text-warn" role="alert">{t('assignFee.noBase')}</p>}
               </div>
             );
           })()}

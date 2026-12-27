@@ -24,7 +24,7 @@ export default function CourseCard({ course, category, owned, kids = false, free
         <span className="text-lg font-bold font-kids leading-snug group-hover:text-mint">{loc(course, 'title')}</span>
         <span className="text-sm text-muted-soft leading-relaxed line-clamp-3">{loc(course, 'summary')}</span>
         <span className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-sm">
-          <span className="rounded-full bg-white/10 px-3 py-1 text-muted-soft">{t('common.lessons', { n: course.lessonCount ?? 0 })}</span>
+          <span className="rounded-full bg-strong/10 px-3 py-1 text-muted-soft">{t('common.lessons', { n: course.lessonCount ?? 0 })}</span>
           {price}
         </span>
       </Link>

@@ -9,6 +9,7 @@ import BadgeMedal from '../../components/BadgeMedal.jsx';
 import RewardCelebration from '../../components/RewardCelebration.jsx';
 import TokenBalanceCard from '../../components/TokenBalanceCard.jsx';
 import GiftCard from '../../components/GiftCard.jsx';
+import ArtButtons from '../../components/ArtButtons.jsx';
 import { ProgressBar } from '../../components/Progress.jsx';
 import { Sk, CourseTileSkeleton } from '../../components/Skeleton.jsx';
 
@@ -110,6 +111,8 @@ export default function Dashboard() {
         </Link>
       </div>
 
+      <ArtButtons />
+
       {gift && <GiftCard key={gift.id} gift={gift} onClaimed={onGift(gift.id)} />}
 
       <StreakCard view={view} lang={lang} />
@@ -172,7 +175,7 @@ export default function Dashboard() {
               : <span className="w-16 h-16 rounded-xl bg-teal-active grid place-items-center text-teal-soft shrink-0"><Icon name="megaphone" size={22} /></span>}
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] text-muted-dim">{fmtDate(latest.createdAt, false)}</span>
-              <span className="block text-sm font-semibold leading-snug line-clamp-2 break-words text-white">{loc(latest, 'title')}</span>
+              <span className="block text-sm font-semibold leading-snug line-clamp-2 break-words text-strong">{loc(latest, 'title')}</span>
               {loc(latest, 'summary') && <span className="block text-xs text-muted-soft line-clamp-1">{loc(latest, 'summary')}</span>}
             </span>
             <Icon name="chevronRight" size={16} className="text-muted shrink-0" />
@@ -225,7 +228,7 @@ function StreakCard({ view, lang }) {
   const today = week.find((d) => d.isToday);
   return (
     <section className="card px-3.5 py-3 flex items-center gap-3" aria-label={t('dash.streakTitle')}>
-      <span className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${n > 0 ? 'bg-teal text-[#0B1312]' : 'bg-ink-deep border border-line-strong text-muted-dim'}`}><Icon name="flame" size={19} /></span>
+      <span className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${n > 0 ? 'bg-teal text-on-teal' : 'bg-ink-deep border border-line-strong text-muted-dim'}`}><Icon name="flame" size={19} /></span>
       <div className="min-w-0 flex-1">
         <p className="text-[11px] text-muted leading-tight">{t('dash.streakTitle')}{view && view.streak.best > 0 ? ` · ${t('dash.streakBest', { n: view.streak.best })}` : ''}</p>
         {view ? <p className="text-sm font-semibold truncate" title={today?.active ? t('dash.streakDone') : t('dash.streakHint')}>{n > 0 ? t('dash.streakDays', { n }) : t('dash.streakZero')}</p> : <Sk className="h-4 w-24 mt-1" />}
@@ -234,7 +237,7 @@ function StreakCard({ view, lang }) {
         {week.map((d) => (
           <li key={d.day} title={new Date(`${d.day}T12:00:00`).toLocaleDateString(locale, { weekday: 'long' })}
             className={`w-[18px] h-[18px] sm:w-5 sm:h-5 rounded-full grid place-items-center border-2 transition-colors duration-500 ${
-              d.active ? 'bg-teal border-teal text-[#0B1312]'
+              d.active ? 'bg-teal border-teal text-on-teal'
                 : d.isToday ? 'border-teal-soft'
                   : 'border-line-strong'} ${d.isFuture ? 'opacity-50' : ''}`}>
             {d.active && <Icon name="check" size={10} />}
@@ -289,7 +292,7 @@ function CourseTile({ c, resume }) {
       </div>
       <div className="px-3 pt-2.5 pb-3 flex flex-col gap-1.5 flex-1 min-w-0">
         {c.category && <span className="text-[10px] uppercase tracking-widest text-teal-soft truncate">{loc(c.category, 'title')}</span>}
-        <span className="text-sm font-semibold leading-snug line-clamp-2 break-words text-white group-hover:text-mint min-h-[2.5rem]">{title}</span>
+        <span className="text-sm font-semibold leading-snug line-clamp-2 break-words text-strong group-hover:text-mint min-h-[2.5rem]">{title}</span>
         {resume && c.next && <span className="text-[11px] text-muted-soft line-clamp-1 break-words">{t('dash.resumeNext')}: {loc(c.next, 'title')}</span>}
         <ProgressBar value={c.percent} label={status} height="h-1" className="mt-0.5" />
         <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -310,7 +313,7 @@ function BadgeCard({ b }) {
   return (
     <div title={need} className={`card w-[104px] px-2 py-2.5 flex flex-col items-center gap-1.5 text-center transition-colors duration-500 ${b.unlocked ? 'border-teal/50 bg-gradient-to-b from-teal-active/60 to-ink-panel' : ''}`}>
       <BadgeMedal badge={b.badge} unlocked={b.unlocked} size={52} />
-      <span className={`text-[11px] leading-tight font-semibold line-clamp-2 min-h-[2em] break-words ${b.unlocked ? 'text-white' : 'text-muted'}`}>{t(`levels.${b.badge}`)}</span>
+      <span className={`text-[11px] leading-tight font-semibold line-clamp-2 min-h-[2em] break-words ${b.unlocked ? 'text-strong' : 'text-muted'}`}>{t(`levels.${b.badge}`)}</span>
       {b.unlocked
         ? <span className="text-[10px] uppercase tracking-wider text-teal-soft">{t('dash.badgeUnlocked')}</span>
         : <ProgressBar value={b.progress || 0} label={need} height="h-1" className="w-full" />}

@@ -400,17 +400,30 @@ export const ReferralCampaign = model('ReferralCampaign', new Schema({
   isActive: { type: Boolean, default: true },
 }, opts()));
 
-// One row per NEW person brought in by a referrer (Telegram user who opened the bot link, or a web sign-up)
+// One row per NEW person brought in by a referrer. channel: 'telegram' = opened the app (APK) bot link, 'channel' = opened the channel link
+// AND joined the channel, 'web' = old web sign-ups (kept for history, no longer created).
 const ReferralShareSchema = new Schema({
   campaign: ref('ReferralCampaign', true),
   referrer: ref('User', true),
   telegramId: String,
   referredUser: ref('User'),
-  channel: { type: String, enum: ['telegram', 'web'], default: 'telegram' },
+  channel: { type: String, enum: ['telegram', 'channel', 'web'], default: 'telegram' },
 }, opts());
 ReferralShareSchema.index({ campaign: 1, telegramId: 1 }, { unique: true, partialFilterExpression: { telegramId: { $type: 'string' } } });
 ReferralShareSchema.index({ campaign: 1, referredUser: 1 }, { unique: true, partialFilterExpression: { referredUser: { $type: 'objectId' } } });
 export const ReferralShare = model('ReferralShare', ReferralShareSchema);
+
+// Everyone who has ever used the bot, one row per Telegram account. It is how the bot knows who is NEW: only a person with no row yet
+// can count for a sharer, once, for the first personal link they opened.
+//   none = not a referral · waiting = referral not verified yet (channel not joined, or the sharer has not linked Telegram) · counted · rejected
+export const TelegramVisitor = model('TelegramVisitor', new Schema({
+  telegramId: { type: String, required: true, unique: true },
+  referrer: ref('User'),
+  campaign: ref('ReferralCampaign'),
+  via: { type: String, enum: ['', 'app', 'channel'], default: '' },
+  status: { type: String, enum: ['none', 'waiting', 'counted', 'rejected'], default: 'none' },
+  countedAt: Date,
+}, opts()));
 
 const RewardTicketSchema = new Schema({
   user: ref('User', true),
@@ -533,3 +546,40 @@ const RewardGrantSchema = new Schema({
 }, opts());
 RewardGrantSchema.index({ user: 1, key: 1 }, { unique: true });
 export const RewardGrant = model('RewardGrant', RewardGrantSchema);
+
+// ---------- Artwork posts and seller submissions (Telegram bot, see artwork.js) ----------
+const artworkFields = {
+  kind: { type: String, enum: ['own', 'seller'], required: true },  // own = the admin's artwork (no commission)
+  photoFileId: String,          // Telegram file_id
+  title: String,
+  size: String,
+  medium: String,
+  priceEtb: Number,             // the price that was typed in
+  description: String,
+  sellerContact: String,        // phone or @username — only ever shown in the admin chat
+};
+
+// A form that is being filled in, one per person and chat. Unfinished forms are deleted after 7 days without an answer.
+const ArtDraftSchema = new Schema({
+  ...artworkFields,
+  owner: { type: String, required: true, unique: true },            // "<chat id>:<telegram user id>"
+  chatId: { type: String, required: true },
+  step: { type: String, required: true },
+  mediaGroupId: String,         // album the photo came from (its other pictures are ignored)
+}, opts());
+ArtDraftSchema.index({ updatedAt: 1 }, { expireAfterSeconds: 7 * 24 * 3600 });
+export const ArtDraft = model('ArtDraft', ArtDraftSchema);
+
+// A completed form. status "posting" is set before the post is sent, so the same artwork can never be posted twice.
+export const Artwork = model('Artwork', new Schema({
+  ...artworkFields,
+  finalPriceEtb: { type: Number, required: true },                  // the public price (seller price + 5%)
+  status: { type: String, enum: ['pending', 'posting', 'posted', 'rejected'], default: 'pending', index: true },
+  chatId: String,               // where the seller is notified
+  sellerTelegramId: String,
+  sellerName: String,
+  sellerUsername: String,
+  postingAt: Date,
+  channelMessageId: Number,
+  decidedAt: Date,
+}, opts()));

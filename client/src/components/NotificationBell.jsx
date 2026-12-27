@@ -78,7 +78,7 @@ export default function NotificationBell({ onNew }) {
       <button type="button" onClick={toggle} aria-label={t('notif.aria', { n: unread })} aria-expanded={open}
         className="relative w-10 h-10 rounded-xl border border-line-strong bg-ink-panel grid place-items-center hover:border-teal before:absolute before:-inset-1 before:content-['']">
         <Icon name="bell" size={18} />
-        {unread > 0 && <span className="absolute -top-1.5 -right-1.5 bg-teal text-[#0B1312] text-[10px] leading-4 font-bold rounded-full px-1.5 min-w-4 text-center">{unread}</span>}
+        {unread > 0 && <span className="absolute -top-1.5 -right-1.5 bg-teal text-on-teal text-[10px] leading-4 font-bold rounded-full px-1.5 min-w-4 text-center">{unread}</span>}
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-[min(360px,calc(100vw-2rem))] card p-2 z-30 shadow-2xl max-h-[70vh] overflow-auto">

@@ -6,6 +6,8 @@ import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
+import ArtButtons from './ArtButtons.jsx';
 import UpdateNotice from './UpdateNotice.jsx';
 import SyncStatus from './SyncStatus.jsx';
 import { SearchPanel } from './SearchHits.jsx';
@@ -111,7 +113,7 @@ export default function Layout({ portal }) {
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
               <span className="flex items-center gap-3"><Icon name={n.icon} />{t(`nav.${n.key}`)}</span>
               {n.badge && overview.data?.[n.badge] > 0 && (
-                <span className="bg-teal text-[#0B1312] rounded-full px-2 text-xs font-bold">{overview.data[n.badge]}</span>
+                <span className="bg-teal text-on-teal rounded-full px-2 text-xs font-bold">{overview.data[n.badge]}</span>
               )}
             </NavLink>
           ))}
@@ -123,6 +125,8 @@ export default function Layout({ portal }) {
           )}
         </nav>
         <div className="mt-auto flex flex-col gap-3">
+          {!adminPortal && <ArtButtons stacked />}
+          <ThemeToggle />
           {!adminPortal && (
             <div className="card p-4 flex flex-col gap-2.5">
               <span className="eyebrow">{t('nav.monthlyAccess')}</span>
@@ -163,7 +167,7 @@ export default function Layout({ portal }) {
               {user ? (
                 <>
                   <NotificationBell onNew={() => adminPortal && overview.reload()} />
-                  <div className="w-9 h-9 rounded-full bg-[#1E3B37] grid place-items-center text-[13px] font-semibold text-mint shrink-0" title={user.name}>
+                  <div className="w-9 h-9 rounded-full bg-teal-active grid place-items-center text-[13px] font-semibold text-mint shrink-0" title={user.name}>
                     {user.name?.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()}
                   </div>
                 </>

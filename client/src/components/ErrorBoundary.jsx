@@ -26,14 +26,14 @@ export default class ErrorBoundary extends Component {
     const stack = String(this.state.error?.stack || '').split('\n').slice(0, 6).join('\n');
     const small = { fontSize: 10, opacity: 0.6, wordBreak: 'break-all', whiteSpace: 'pre-wrap' };
     return (
-      <div style={{ padding: 24, color: '#fff', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ padding: 24, color: 'rgb(var(--c-fg))', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <p style={{ fontSize: 16, fontWeight: 600 }}>Something went wrong loading this page.</p>
         <p style={{ fontSize: 12, opacity: 0.7, wordBreak: 'break-word' }}>{msg}</p>
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" onClick={() => window.history.back()}
-            style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid #4a6a66', color: '#fff' }}>Go back</button>
+            style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid rgb(var(--c-line-strong))', color: 'rgb(var(--c-fg))' }}>Go back</button>
           <button type="button" onClick={() => this.setState({ error: null, info: '' })}
-            style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid #4a6a66', color: '#fff' }}>Try again</button>
+            style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid rgb(var(--c-line-strong))', color: 'rgb(var(--c-fg))' }}>Try again</button>
         </div>
         <pre style={small}>{stack}</pre>
         <pre style={small}>{this.state.info}</pre>

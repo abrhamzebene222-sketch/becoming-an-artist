@@ -32,9 +32,9 @@ export default function Rewards() {
       </div>
 
       <section className="grid sm:grid-cols-3 gap-4">
-        <div className="card p-5 border-cyan-300/30">
+        <div className="card p-5 border-info-bar/30">
           <p className="text-[13px] text-muted">{t('rewards.credit')}</p>
-          <p className="mt-2 text-3xl font-semibold text-cyan-200">{d ? t('tokens.count', { n: Number(d.creditEtb || 0).toLocaleString('en-US') }) : '…'}</p>
+          <p className="mt-2 text-3xl font-semibold text-info">{d ? t('tokens.count', { n: Number(d.creditEtb || 0).toLocaleString('en-US') }) : '…'}</p>
         </div>
         <div className="card p-5">
           <p className="text-[13px] text-muted">Telegram</p>
@@ -47,6 +47,8 @@ export default function Rewards() {
       <TokenTopUp onDone={() => { data.reload(); credits.reload(); }} />
 
       <section className="flex flex-col gap-4">
+        <p className="text-sm text-muted-soft">{t('rewards.rule')}</p>
+        {d && !d.telegramLinked && d.campaigns.length > 0 && <p className="rounded-xl border border-warn-edge bg-warn-tint text-warn p-3.5 text-sm">{t('rewards.linkFirst')}</p>}
         {d?.campaigns.length === 0 && <p className="text-muted">{t('rewards.noCampaigns')}</p>}
         {d?.campaigns.map((c) => {
           const goals = c.milestones.slice().sort((a, b) => a.shares - b.shares);
@@ -54,30 +56,30 @@ export default function Rewards() {
           const top = goals.at(-1)?.shares || 1;
           return (
             <article key={c.id} className="card p-5 flex flex-col gap-4 relative overflow-hidden">
-              <span aria-hidden="true" className="absolute left-0 top-4 bottom-4 w-1.5 rounded-r-full bg-cyan-300" />
+              <span aria-hidden="true" className="absolute left-0 top-4 bottom-4 w-1.5 rounded-r-full bg-info-bar" />
               <div className="flex flex-wrap items-start justify-between gap-3 pl-2">
                 <div>
-                  {c.kind === 'sponsored' && <span className="eyebrow text-cyan-200">{t('rewards.sponsored')}{c.sponsorName ? ` · ${c.sponsorName}` : ''}</span>}
+                  {c.kind === 'sponsored' && <span className="eyebrow text-info">{t('rewards.sponsored')}{c.sponsorName ? ` · ${c.sponsorName}` : ''}</span>}
                   <h2 className="text-lg font-semibold">{loc(c, 'title')}</h2>
                   {c.description && <p className="text-sm text-muted-soft">{c.description}</p>}
                 </div>
-                <p className="text-sm text-cyan-100">{next ? t('rewards.progress', { n: c.shares, goal: next.shares }) : t('rewards.done')}</p>
+                <p className="text-sm text-info-soft">{next ? t('rewards.progress', { n: c.shares, goal: next.shares }) : t('rewards.done')}</p>
               </div>
               <div className="pl-2">
                 <div className="h-2 rounded-full bg-line relative" role="progressbar" aria-valuemin={0} aria-valuemax={top} aria-valuenow={Math.min(c.shares, top)}>
-                  <div className="h-2 rounded-full bg-cyan-300 transition-all" style={{ width: `${Math.min(100, (c.shares / top) * 100)}%` }} />
+                  <div className="h-2 rounded-full bg-info-bar transition-all" style={{ width: `${Math.min(100, (c.shares / top) * 100)}%` }} />
                 </div>
                 <ol className="mt-3 flex flex-wrap gap-2 text-xs">
                   {goals.map((m) => (
-                    <li key={m.shares} className={`px-2.5 py-1.5 rounded-lg border ${c.shares >= m.shares ? 'border-cyan-300 text-cyan-100' : 'border-line-strong text-muted'}`}>
+                    <li key={m.shares} className={`px-2.5 py-1.5 rounded-lg border ${c.shares >= m.shares ? 'border-info-bar text-info-soft' : 'border-line-strong text-muted'}`}>
                       {m.shares} → {[m.rewardEtb ? etb(m.rewardEtb) : '', m.rewardText].filter(Boolean).join(' + ')}
                     </li>
                   ))}
                 </ol>
               </div>
-              {(c.botLink || c.webLink) && (
+              {(c.botLink || c.channelLink) && (
                 <div className="pl-2 grid md:grid-cols-2 gap-3">
-                  {[[t('rewards.botLink'), c.botLink], [t('rewards.webLink'), c.webLink]].filter(([, v]) => v).map(([label, v]) => (
+                  {[[t('rewards.botLink'), c.botLink], [t('rewards.channelLink'), c.channelLink]].filter(([, v]) => v).map(([label, v]) => (
                     <div key={label} className="flex flex-col gap-1.5">
                       <span className="text-xs text-muted">{label}</span>
                       <div className="flex gap-2">
@@ -112,7 +114,7 @@ export default function Rewards() {
                 {t(`rewards.reasons.${x.reason}`)}{x.lesson ? ` · ${loc(x.lesson, 'title')}` : x.course ? ` · ${loc(x.course, 'title')}` : ''}{x.category ? ` · ${loc(x.category, 'title')}` : ''}{x.gift ? ` · ${loc(x.gift, 'title')}` : ''}
                 <span className="block text-xs text-muted-dim">{fmtDate(x.createdAt)}</span>
               </span>
-              <span className={x.amountEtb > 0 ? 'text-cyan-200 font-semibold' : 'text-muted-soft'}>{x.amountEtb > 0 ? '+' : ''}{t('tokens.count', { n: Number(x.amountEtb).toLocaleString('en-US') })}</span>
+              <span className={x.amountEtb > 0 ? 'text-info font-semibold' : 'text-muted-soft'}>{x.amountEtb > 0 ? '+' : ''}{t('tokens.count', { n: Number(x.amountEtb).toLocaleString('en-US') })}</span>
             </div>
           ))}
         </section>

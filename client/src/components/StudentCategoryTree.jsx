@@ -44,7 +44,7 @@ function TreeNode({ node, depth, selectedId, onSelectGroup, onSelectCourse, forc
     <li role="treeitem" aria-expanded={hasChildren ? isOpen : undefined} className="flex flex-col">
       <div 
         className={`flex items-center gap-2 rounded-xl pr-2 transition-colors ${
-          isActive ? 'bg-teal-active text-white font-semibold' : 'hover:bg-ink text-muted-soft'
+          isActive ? 'bg-teal-active text-strong font-semibold' : 'hover:bg-ink text-muted-soft'
         }`} 
         style={padLeft}
       >
@@ -68,7 +68,7 @@ function TreeNode({ node, depth, selectedId, onSelectGroup, onSelectCourse, forc
           <Icon name="folder" size={16} className={depth === 0 ? 'text-teal-soft shrink-0' : 'text-muted shrink-0'} />
           <span className="truncate flex-1">{name}</span>
           {node.isFree ? (
-            <span className="text-[11px] bg-teal text-[#0B1312] px-2 py-0.5 rounded-full font-bold shrink-0">{t('common.free')}</span>
+            <span className="text-[11px] bg-teal text-on-teal px-2 py-0.5 rounded-full font-bold shrink-0">{t('common.free')}</span>
           ) : node.groupPriceEtb ? (
             <span className="text-[11px] text-teal-soft shrink-0">{node.groupPriceEtb} ETB</span>
           ) : null}
@@ -100,7 +100,7 @@ function TreeNode({ node, depth, selectedId, onSelectGroup, onSelectCourse, forc
                   type="button" 
                   onClick={() => onSelectCourse(course)} 
                   className={`w-full flex items-center gap-2.5 py-2 px-3 rounded-lg text-left transition-colors ${
-                    isCourseActive ? 'bg-teal-active text-white font-semibold' : 'hover:bg-ink text-muted'
+                    isCourseActive ? 'bg-teal-active text-strong font-semibold' : 'hover:bg-ink text-muted'
                   }`}
                 >
                   <Icon name="play" size={13} className="text-teal-soft shrink-0" />

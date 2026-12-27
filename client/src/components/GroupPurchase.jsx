@@ -25,7 +25,7 @@ export default function GroupPurchase({ group, credit = 0, onClose, onDone }) {
             <p className="text-2xl font-semibold mt-1 text-teal-soft">{etb(price)}</p>
             <p className="text-xs text-muted mt-1">{t('upgrade.coversToday')}</p>
           </div>
-          <button type="button" data-autofocus aria-label={t('guard.cancel')} onClick={onClose} className="w-10 h-10 -m-1.5 grid place-items-center rounded-xl text-muted hover:text-white shrink-0"><Icon name="x" /></button>
+          <button type="button" data-autofocus aria-label={t('guard.cancel')} onClick={onClose} className="w-10 h-10 -m-1.5 grid place-items-center rounded-xl text-muted hover:text-strong shrink-0"><Icon name="x" /></button>
         </div>
         {!user ? (
           <Link to="/login" state={{ from: location.pathname }} className="btn-primary">{t('nav.signIn')}</Link>

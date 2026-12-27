@@ -99,7 +99,7 @@ export default function LessonPage() {
           <LessonContent key={lesson.id} lessonId={lesson.id} />
         ) : (
           <div className="p-6 flex flex-col gap-4 items-start">
-            <p className="flex items-start gap-2 text-[#F2D98A]"><Icon name="lock" size={18} className="mt-0.5 shrink-0" />{newForOwner ? t('upgrade.lessonAdded') : user ? t('course.locked') : t('course.signInToWatch')}</p>
+            <p className="flex items-start gap-2 text-warn"><Icon name="lock" size={18} className="mt-0.5 shrink-0" />{newForOwner ? t('upgrade.lessonAdded') : user ? t('course.locked') : t('course.signInToWatch')}</p>
             {user && lesson.tokenPrice > 0 && (
               <TokenUnlock type="lesson" id={lesson.id} price={lesson.tokenPrice} onDone={course.reload} className="w-full" />
             )}

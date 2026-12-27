@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/index.jsx';
 import Logo from '../components/Logo.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
 import LanguageToggle from '../components/LanguageToggle.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 
 export default function Login() {
   const { signIn, requestDeviceChange, confirmDeviceChange } = useAuth();
@@ -53,7 +54,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen px-4 py-6">
-      <div className="flex justify-end"><LanguageToggle /></div>
+      <div className="flex flex-wrap items-center justify-end gap-2"><ThemeToggle compact /><LanguageToggle /></div>
       <div className="w-full max-w-md mx-auto flex flex-col items-center gap-8 pt-6">
         <Logo size="lg" />
         {dev.step !== 'none' && (
@@ -67,7 +68,7 @@ export default function Login() {
                   value={dev.code} onChange={(e) => setDev({ ...dev, code: e.target.value.replace(/\D/g, '') })} />
               </label>
             </>}
-            {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+            {err && <p className="text-sm text-danger" role="alert">{err}</p>}
             {dev.step === 'ask'
               ? <button type="button" className="btn-primary" disabled={busy} onClick={sendCode}>{t('device.send')}</button>
               : <>
@@ -89,7 +90,7 @@ export default function Login() {
             <PasswordInput id="password" value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
             {mode === 'register' && <span className="text-xs text-muted-dim">{t('auth.passwordHint')}</span>}
           </div>
-          {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+          {err && <p className="text-sm text-danger" role="alert">{err}</p>}
           <button className="btn-primary" disabled={busy}>{mode === 'login' ? t('auth.signIn') : t('auth.create')}</button>
           <button type="button" className="text-sm text-teal-soft hover:text-mint" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setErr(''); }}>
             {mode === 'login' ? t('auth.toRegister') : t('auth.toLogin')}

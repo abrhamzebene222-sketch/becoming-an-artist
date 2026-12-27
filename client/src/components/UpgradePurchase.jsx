@@ -35,7 +35,7 @@ export default function UpgradePurchase({ target, credit = 0, onClose, onDone })
             <h2 id="up-title" className="text-lg font-semibold mt-1 break-words">{quote ? loc(quote, 'title') : t('upgrade.title')}</h2>
             <p className="text-sm text-muted-soft mt-1">{t('upgrade.explain')}</p>
           </div>
-          <button type="button" data-autofocus aria-label={t('guard.cancel')} onClick={onClose} className="w-10 h-10 -m-1.5 grid place-items-center rounded-xl text-muted hover:text-white shrink-0"><Icon name="x" /></button>
+          <button type="button" data-autofocus aria-label={t('guard.cancel')} onClick={onClose} className="w-10 h-10 -m-1.5 grid place-items-center rounded-xl text-muted hover:text-strong shrink-0"><Icon name="x" /></button>
         </div>
 
         {q.loading && !quote && <div className="flex flex-col gap-2"><Sk className="h-12 w-full" /><Sk className="h-12 w-full" /></div>}
@@ -90,7 +90,7 @@ export function UpgradeCard({ upgrade, onOpen, className = '' }) {
   return (
     <button type="button" onClick={onOpen}
       className={`w-full text-left rounded-2xl border border-teal/60 bg-gradient-to-br from-teal-active/70 to-ink-panel p-4 flex items-center gap-3 hover:border-teal transition-colors ${className}`}>
-      <span className="w-11 h-11 rounded-full bg-teal text-[#0B1312] grid place-items-center shrink-0"><Icon name="plus" size={20} /></span>
+      <span className="w-11 h-11 rounded-full bg-teal text-on-teal grid place-items-center shrink-0"><Icon name="plus" size={20} /></span>
       <span className="flex-1 min-w-0">
         <span className="block font-semibold leading-snug">{t('upgrade.cardTitle')}</span>
         <span className="block text-sm text-mint">{t('upgrade.cardLine', { n: upgrade.count, price: etb(upgrade.totalEtb) })}</span>

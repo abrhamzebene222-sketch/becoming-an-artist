@@ -188,7 +188,7 @@ function GroupEditor({ group, roots, index, credit, onSaved, onDelete, msg, setM
         )}
       </div>
 
-      {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+      {err && <p className="text-sm text-danger" role="alert">{err}</p>}
       <div className="flex flex-wrap gap-3 items-center">
         <button className="btn-primary" onClick={() => save()}>{t('explorer.saveGroup')}</button>
         {g.id && <button className="btn-danger" onClick={onDelete}>{t('common.delete')}</button>}
@@ -271,7 +271,7 @@ function CourseEditor({ course, roots, links, credit, onSaved, onDeleted }) {
       <label className="label">{t('admin.courses.deliverables')}<textarea className="input min-h-20" value={sel.deliverables || ''} onChange={(e) => set({ deliverables: e.target.value })} /></label>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm text-muted mb-2">{t('admin.courses.criteria')} <span className={weightTotal === 100 ? 'text-teal-soft' : 'text-[#F2D98A]'}>({t('admin.courses.total', { n: weightTotal })})</span></legend>
+        <legend className="text-sm text-muted mb-2">{t('admin.courses.criteria')} <span className={weightTotal === 100 ? 'text-teal-soft' : 'text-warn'}>({t('admin.courses.total', { n: weightTotal })})</span></legend>
         {crit.map((k, i) => (
           <div key={i} className="grid grid-cols-[1fr_90px_44px] gap-2">
             <input aria-label={t('admin.courses.criterion')} placeholder={t('admin.courses.criterion')} className="input py-2" value={k.criterion}
@@ -283,7 +283,7 @@ function CourseEditor({ course, roots, links, credit, onSaved, onDeleted }) {
         ))}
         <button type="button" className="text-sm text-teal-soft self-start" onClick={() => set({ evaluationCriteria: [...crit, { criterion: '', weight: 0 }] })}>{t('admin.courses.addCriterion')}</button>
       </fieldset>
-      {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+      {err && <p className="text-sm text-danger" role="alert">{err}</p>}
       <div className="flex flex-wrap gap-3 items-center">
         <button className="btn-primary" onClick={save}>{t('admin.courses.saveCourse')}</button>
         {sel.id && <button className="btn-danger" onClick={remove}>{t('common.delete')}</button>}
@@ -419,7 +419,7 @@ function Lessons({ course, onChange, credit }) {
                   {t('credit.hoursShort', { n: l.creditHours ?? credit?.defaultHours ?? 1 })}
                   {credit?.active && (l.creditPriceEtb > 0 ? ` · ${t('credit.lessonPrice', { n: l.creditPriceEtb })}` : ` · ${t('credit.notSold')}`)}
                 </span>
-                {l.cloudDeliveryType === 'upload' && l.kind !== 'blocks' && <span className="text-xs text-[#F2D98A]" title={t('admin.courses.publicFileTip')}>{t('admin.courses.publicFile')}</span>}
+                {l.cloudDeliveryType === 'upload' && l.kind !== 'blocks' && <span className="text-xs text-warn" title={t('admin.courses.publicFileTip')}>{t('admin.courses.publicFile')}</span>}
               </span>
               <span className="flex flex-wrap gap-2">
                 <button className={`px-3 py-2 rounded-lg text-xs border ${l.isPreview ? 'border-teal text-mint' : 'border-line-strong text-muted'}`} onClick={() => togglePreview(l)} aria-pressed={l.isPreview}>
@@ -434,11 +434,11 @@ function Lessons({ course, onChange, credit }) {
                     {exp.busy && exp.id === l.id ? t('admin.export.sending') : t('admin.export.send')}
                   </button>
                 )}
-                <button className="px-3 py-2 rounded-lg text-xs border border-[#5A3A37] text-[#F2A7A0]" onClick={() => del(l)}>{t('common.remove')}</button>
+                <button className="px-3 py-2 rounded-lg text-xs border border-danger-line text-danger" onClick={() => del(l)}>{t('common.remove')}</button>
               </span>
             </div>
-            {exp.id === l.id && exp.text && <p className={`text-xs ${exp.error ? 'text-[#F2A7A0]' : 'text-mint'}`} role="status">{exp.text}</p>}
-            {newsMsg.id === l.id && newsMsg.text && <p className={`text-xs ${newsMsg.error ? 'text-[#F2A7A0]' : 'text-mint'}`} role="status">{newsMsg.text}</p>}
+            {exp.id === l.id && exp.text && <p className={`text-xs ${exp.error ? 'text-danger' : 'text-mint'}`} role="status">{exp.text}</p>}
+            {newsMsg.id === l.id && newsMsg.text && <p className={`text-xs ${newsMsg.error ? 'text-danger' : 'text-mint'}`} role="status">{newsMsg.text}</p>}
             {editing?.id === l.id && (
               <div className="rounded-xl border border-line p-4 flex flex-col gap-3">
                 <div className="grid md:grid-cols-2 gap-3">
@@ -468,7 +468,7 @@ function Lessons({ course, onChange, credit }) {
             <legend className="text-sm text-muted mb-1.5">{t('blocks.type')}</legend>
             <div className="grid grid-cols-2 gap-2">
               {[['blocks', t('blocks.modular')], ['video', t('blocks.file')]].map(([v, label]) => (
-                <label key={v} className={`chip justify-center text-center ${(v === 'blocks') === !fileMode ? 'border-teal bg-teal-active/50 text-white' : 'border-line-strong text-muted-soft'}`}>
+                <label key={v} className={`chip justify-center text-center ${(v === 'blocks') === !fileMode ? 'border-teal bg-teal-active/50 text-strong' : 'border-line-strong text-muted-soft'}`}>
                   <input type="radio" name="lesson-kind" className="sr-only" checked={(v === 'blocks') === !fileMode}
                     onChange={() => setForm({ ...form, kind: v, publicId: v === 'blocks' ? '' : form.publicId })} />{label}
                 </label>
@@ -491,7 +491,7 @@ function Lessons({ course, onChange, credit }) {
             <div className="flex flex-col gap-3">
               <AccountSelect value={uploadAccount} onChange={setUploadAccount} />
               <label className="label">{t('admin.courses.uploadLabel')}
-                <span className="border border-dashed border-[#3A5550] rounded-xl p-5 flex flex-col gap-2 items-start">
+                <span className="border border-dashed border-line-strong rounded-xl p-5 flex flex-col gap-2 items-start">
                   <input type="file" accept="video/*,application/pdf" disabled={progress !== null} onChange={(e) => pickFile(e.target.files[0])} className="text-sm text-muted-soft" />
                   <span className="text-xs text-muted-dim">{t('admin.courses.uploadNote')}</span>
                 </span>
@@ -525,7 +525,7 @@ function Lessons({ course, onChange, credit }) {
           <input type="checkbox" className="accent-teal w-4 h-4" checked={form.isPreview} onChange={(e) => setForm({ ...form, isPreview: e.target.checked })} />
           {t('blocks.previewLesson')}
         </label>
-        {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+        {err && <p className="text-sm text-danger" role="alert">{err}</p>}
         <button className="btn-primary self-start" disabled={(fileMode && !form.publicId) || progress !== null || (!fileMode && !form.blocks.length)}>{t('admin.courses.addLesson')}</button>
       </form>
     </section>

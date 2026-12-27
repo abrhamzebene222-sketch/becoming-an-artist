@@ -125,7 +125,7 @@ export default function Sessions() {
           <label className="label">{t('sessions.notes')}
             <textarea className="input min-h-24" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
           </label>
-          {msg && <p className={`text-sm ${msg.ok ? 'text-mint' : 'text-[#F2A7A0]'}`} role="status">{msg.text}</p>}
+          {msg && <p className={`text-sm ${msg.ok ? 'text-mint' : 'text-danger'}`} role="status">{msg.text}</p>}
           <button className="btn-primary">{t('sessions.send')}</button>
         </form>
 

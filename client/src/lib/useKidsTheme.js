@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { themeColor } from './theme.js';
 
 /** Slug of the major group (chapter) that is the children's / teens' section. All its courses start with it too. */
 export const KIDS_SLUG = 'young-artists-club';
@@ -19,12 +20,11 @@ export default function useKidsTheme(on) {
     if (!on) return undefined;
     const root = document.documentElement;
     const meta = document.querySelector('meta[name="theme-color"]');
-    const prev = meta ? meta.getAttribute('content') : null;
     root.classList.add('theme-kids');
     if (meta) meta.setAttribute('content', KIDS_THEME_COLOR);
     return () => {
       root.classList.remove('theme-kids');
-      if (meta && prev) meta.setAttribute('content', prev);
+      if (meta) meta.setAttribute('content', themeColor());   // back to the student's Light / Dark choice
     };
   }, [on]);
 }

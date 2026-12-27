@@ -35,7 +35,7 @@ export default function RequestCourse() {
           </select>
         </label>
         <label className="label">{t('request.cover')}<textarea className="input min-h-32" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
-        {msg && <p className={`text-sm ${msg.ok ? 'text-mint' : 'text-[#F2A7A0]'}`} role="status">{msg.text}</p>}
+        {msg && <p className={`text-sm ${msg.ok ? 'text-mint' : 'text-danger'}`} role="status">{msg.text}</p>}
         <button className="btn-primary self-start">{t('request.send')}</button>
       </form>
       {mine.data?.length > 0 && (

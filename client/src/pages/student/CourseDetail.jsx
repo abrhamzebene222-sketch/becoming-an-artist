@@ -76,7 +76,7 @@ export default function CourseDetail() {
             <div className="flex flex-wrap items-center gap-3">
               {kids ? <span className="kids-sticker">{loc(c.category, 'title')}</span> : <span className="eyebrow">{loc(c.category, 'title')}</span>}
               {free && <FreeChip>{t('common.free')}</FreeChip>}
-              {!free && !access && <span className="rounded-full border border-[#5A4A2A] bg-[#241E12] text-[#F2D98A] px-2.5 py-0.5 text-xs font-semibold">{t('detail.locked')}</span>}
+              {!free && !access && <span className="rounded-full border border-warn-edge bg-warn-tint text-warn px-2.5 py-0.5 text-xs font-semibold">{t('detail.locked')}</span>}
               {!free && access && <span className="rounded-full bg-teal-active text-mint px-2.5 py-0.5 text-xs font-semibold">✓ {t('detail.unlocked')}</span>}
             </div>
             <h1 className={kids ? 'text-4xl sm:text-5xl font-bold mt-3 mb-2 leading-tight [text-shadow:0_3px_0_rgba(0,0,0,0.25)]' : 'text-3xl font-semibold mt-1.5 mb-2'}>{loc(c, 'title')}</h1>
@@ -105,11 +105,11 @@ export default function CourseDetail() {
             )}
             {lockedOwned > 0 && !c.upgrade && (
               <p className="mx-5 mb-3 rounded-xl border border-line-strong bg-ink p-3 text-sm text-muted-soft flex items-start gap-2" role="note">
-                <Icon name="lock" size={16} className="mt-0.5 shrink-0 text-[#F2D98A]" />{t('upgrade.lockedNote', { n: lockedOwned })}
+                <Icon name="lock" size={16} className="mt-0.5 shrink-0 text-warn" />{t('upgrade.lockedNote', { n: lockedOwned })}
               </p>
             )}
             {!access && !free && !c.hasPreview && c.lessons.length > 0 && (
-              <p className="mx-5 mb-3 rounded-xl border border-[#5A4A2A] bg-[#241E12] p-3.5 text-sm text-[#F2D98A] flex items-start gap-2" role="note">
+              <p className="mx-5 mb-3 rounded-xl border border-warn-edge bg-warn-tint p-3.5 text-sm text-warn flex items-start gap-2" role="note">
                 <Icon name="lock" size={16} className="mt-0.5 shrink-0" />
                 <span><span lang="am">{t('detail.noPreview')}</span>{lang === 'en' && <span className="block text-xs opacity-80">{t('detail.noPreviewEn')}</span>}</span>
               </p>
@@ -128,7 +128,7 @@ export default function CourseDetail() {
                     ) : done ? (
                       <Icon name="check" size={16} className="text-teal shrink-0" />
                     ) : (
-                      <Icon name={open ? icon : 'lock'} size={16} className={open ? 'text-teal-soft shrink-0' : 'text-[#F2D98A] shrink-0'} />
+                      <Icon name={open ? icon : 'lock'} size={16} className={open ? 'text-teal-soft shrink-0' : 'text-warn shrink-0'} />
                     )}
                     {/* Title first. On phones the Free-preview / price chip sits on its own row below the title; on wider screens it sits to the right. */}
                     <span className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
@@ -136,10 +136,10 @@ export default function CourseDetail() {
                       {((!access && l.isPreview) || !open) && (
                         <span className="flex items-center gap-2 shrink-0">
                           {!access && l.isPreview && <FreeChip>{t('detail.previewTag')}</FreeChip>}
-                          {!open && access && !free && <span className="text-[11px] font-semibold uppercase tracking-wide text-[#F2D98A] whitespace-nowrap">{t('upgrade.newTag')}</span>}
+                          {!open && access && !free && <span className="text-[11px] font-semibold uppercase tracking-wide text-warn whitespace-nowrap">{t('upgrade.newTag')}</span>}
                           {!open && (buyable
-                            ? <PriceChip className="!text-[#F2D98A] !border-[#5A4A2A]">{t('tokens.count', { n: l.tokenPrice.toLocaleString('en-US') })}</PriceChip>
-                            : <span className="text-xs text-[#F2D98A] whitespace-nowrap">{t('detail.locked')}</span>)}
+                            ? <PriceChip className="!text-warn !border-warn-edge">{t('tokens.count', { n: l.tokenPrice.toLocaleString('en-US') })}</PriceChip>
+                            : <span className="text-xs text-warn whitespace-nowrap">{t('detail.locked')}</span>)}
                         </span>
                       )}
                     </span>
@@ -171,8 +171,8 @@ export default function CourseDetail() {
 
           <div className={`card p-6 flex flex-col gap-4 ${kids ? 'kids-card k-pink' : ''}`}>
             <h2 className="text-lg font-semibold">{t('course.outcomesTitle')}</h2>
-            {c.learningOutcomes && <p className="text-sm text-muted-soft leading-relaxed"><strong className="text-white">{t('course.afterCourse')} </strong>{c.learningOutcomes}</p>}
-            {c.deliverables && <p className="text-sm text-muted-soft leading-relaxed"><strong className="text-white">{t('course.deliverable')} </strong>{c.deliverables}</p>}
+            {c.learningOutcomes && <p className="text-sm text-muted-soft leading-relaxed"><strong className="text-strong">{t('course.afterCourse')} </strong>{c.learningOutcomes}</p>}
+            {c.deliverables && <p className="text-sm text-muted-soft leading-relaxed"><strong className="text-strong">{t('course.deliverable')} </strong>{c.deliverables}</p>}
             <div className="flex flex-col gap-2.5 text-sm">
               {c.evaluationCriteria.map((k) => (
                 <div key={k.criterion} className="flex justify-between gap-3 px-4 py-3 bg-ink rounded-xl">

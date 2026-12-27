@@ -81,9 +81,9 @@ export default function Subscribe() {
       <aside className="card p-6 flex flex-col gap-4 xl:sticky xl:top-6">
         <div className="grid grid-cols-2 gap-2" role="tablist">
           <button type="button" role="tab" aria-selected={mode === 'groups'} onClick={() => setMode('groups')}
-            className={`btn py-2.5 text-sm ${mode === 'groups' ? 'bg-teal text-[#0B1312]' : 'border border-line-strong text-muted-soft'}`}>{t('plan.selected')}</button>
+            className={`btn py-2.5 text-sm ${mode === 'groups' ? 'bg-teal text-on-teal' : 'border border-line-strong text-muted-soft'}`}>{t('plan.selected')}</button>
           <button type="button" role="tab" aria-selected={mode === 'all'} onClick={() => setMode('all')}
-            className={`btn py-2.5 text-sm ${mode === 'all' ? 'bg-teal text-[#0B1312]' : 'border border-line-strong text-muted-soft'}`}>{t('course.monthlyAll')}</button>
+            className={`btn py-2.5 text-sm ${mode === 'all' ? 'bg-teal text-on-teal' : 'border border-line-strong text-muted-soft'}`}>{t('course.monthlyAll')}</button>
         </div>
 
         {mode === 'groups' ? (
@@ -102,10 +102,10 @@ export default function Subscribe() {
               <dt className="text-muted">{t('plan.lessons', { n: lessons })}</dt><dd />
               <dt className="text-muted">{t('plan.base')}</dt><dd>{etb(base)}</dd>
               <dt className="text-muted">{t('plan.discount', { p: pct })}</dt><dd className="text-teal-soft">− {etb(discount)}</dd>
-              <dt className="font-semibold text-white border-t border-line pt-2 mt-1">{t('plan.total')}</dt>
+              <dt className="font-semibold text-strong border-t border-line pt-2 mt-1">{t('plan.total')}</dt>
               <dd className="font-semibold text-xl text-teal-soft border-t border-line pt-2 mt-1">{etb(total)}</dd>
             </dl>
-            {nextTier && items.length > 0 && <p className="text-xs text-[#F2D98A]">{t('plan.nextTier', { n: nextTier.minLessons - lessons, p: nextTier.percent })}</p>}
+            {nextTier && items.length > 0 && <p className="text-xs text-warn">{t('plan.nextTier', { n: nextTier.minLessons - lessons, p: nextTier.percent })}</p>}
             {user
               ? <PaymentForm key={[...effective].sort().join(",")} purpose="group_subscription" groups={effective} amount={total} onDone={summary.reload} />
               : <Link to="/login" state={{ from: '/subscribe' }} className="btn-primary">{t('subscribe.signIn')}</Link>}

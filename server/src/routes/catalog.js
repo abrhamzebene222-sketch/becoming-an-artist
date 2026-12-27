@@ -13,7 +13,7 @@ import {
   accessContext, courseOwned, lessonOpen, upgradeQuote,
 } from '../lib.js';
 import { breadcrumb } from '../tree.js';
-import { botConfig } from '../telegram.js';
+import { botConfig, channelUrl, artLinks } from '../telegram.js';
 import { searchAll, matchingCourseIds, textMatches } from '../search.js';
 
 const router = Router();
@@ -190,7 +190,8 @@ router.get('/promos', ah(async (_req, res) => {
     telegram: {
       botUsername: cfg.username || '',
       channel: cfg.channel || '',
-      channelUrl: cfg.channel ? `https://t.me/${cfg.channel.replace(/^@/, '')}` : '',
+      channelUrl: channelUrl(cfg),
+      ...artLinks(cfg),   // buyUrl, sellUrl
       ready: !!(cfg.token && cfg.username),
     },
   });

@@ -94,7 +94,7 @@ export default function SelfEvals() {
                 </span>
                 <span className="text-sm text-teal-soft shrink-0">{it.priceEtb > 0 ? t('tokens.count', { n: n(it.priceEtb) }) : t('common.free')}</span>
               </label>
-              <button type="button" className="p-2 min-h-11 min-w-11 flex items-center justify-center text-muted hover:text-white shrink-0" aria-label={t('selfEval.removeCart')} title={t('selfEval.removeCart')} onClick={() => dropFromCart(it)}>
+              <button type="button" className="p-2 min-h-11 min-w-11 flex items-center justify-center text-muted hover:text-strong shrink-0" aria-label={t('selfEval.removeCart')} title={t('selfEval.removeCart')} onClick={() => dropFromCart(it)}>
                 <Icon name="x" size={16} />
               </button>
             </li>
@@ -130,7 +130,7 @@ export default function SelfEvals() {
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm">{loc(it, 'title')}</span>
                       <span className="block text-xs text-muted truncate">{loc({ title: it.courseTitle, titleAm: it.courseTitleAm }, 'title')}</span>
-                      {!ready && <span className="block text-xs text-[#F2D98A] mt-1">{t('selfEval.notPrepared')}</span>}
+                      {!ready && <span className="block text-xs text-warn mt-1">{t('selfEval.notPrepared')}</span>}
                     </span>
                     {it.owned && <Link to={`/self-evals/${it.evalId}`} className="btn-ghost py-2 px-3 text-xs shrink-0">{t('selfEval.open')}</Link>}
                   </div>
@@ -169,9 +169,9 @@ export default function SelfEvals() {
               <>
                 <p className="text-sm">{t('selfEval.confirm', { n: n(total), count: ids.length, have: t('tokens.count', { n: n(balance) }) })}</p>
                 {short > 0 && (
-                  <p className="text-sm text-[#F2D98A]">{t('tokens.notEnough', { n: n(short) })} <Link to="/rewards" className="underline text-teal-soft">{t('tokens.buyMore')}</Link></p>
+                  <p className="text-sm text-warn">{t('tokens.notEnough', { n: n(short) })} <Link to="/rewards" className="underline text-teal-soft">{t('tokens.buyMore')}</Link></p>
                 )}
-                {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+                {err && <p className="text-sm text-danger" role="alert">{err}</p>}
                 <div className="flex gap-2 flex-wrap">
                   <button type="button" className="btn-primary" disabled={step === 'working' || short > 0} onClick={buy}>{step === 'working' ? t('tokens.working') : t('selfEval.yes')}</button>
                   <button type="button" className="btn-ghost" disabled={step === 'working'} onClick={() => setStep('idle')}>{t('tokens.no')}</button>

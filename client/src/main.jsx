@@ -2,13 +2,14 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { LanguageProvider } from './i18n/index.jsx';
-import { AuthProvider, captureReferral } from './api.js';
+import { AuthProvider } from './api.js';
+import { startTheme } from './lib/theme.js';
 import App from './App.jsx';
 import PreSync from './components/PreSync.jsx';
 import './index.css';
 
-// Remember a referral link (?ref=CODE&c=CAMPAIGN) so the sign-up counts for the friend who shared it
-captureReferral();
+// Light / Dark / System (follows the phone)
+startTheme();
 
 // PWA: offline app shell + saved answers (stale-while-revalidate) + lessons and Cloudinary images (production builds only)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

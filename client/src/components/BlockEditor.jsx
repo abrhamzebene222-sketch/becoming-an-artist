@@ -97,17 +97,17 @@ export default function BlockEditor({ value, onChange }) {
         return (
           <div key={b._k} className="flex flex-col gap-1">
           {i === 0 && <Inserter at={0} />}
-          <div className={`rounded-xl border p-3.5 flex flex-col gap-3 ${b.type === 'imageHint' ? 'border-cyan-400/70 bg-cyan-950/30' : 'border-line-strong bg-ink'}`}>
+          <div className={`rounded-xl border p-3.5 flex flex-col gap-3 ${b.type === 'imageHint' ? 'border-info-bar/70 bg-info-bar/10' : 'border-line-strong bg-ink'}`}>
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-sm text-teal-soft"><Icon name={icon[b.type]} size={16} />{i + 1} · {b.type === 'step' ? t('blocks.stepNo', { n: stepNo[b._k] }) : t(`blocks.type.${b.type}`)}</span>
               <span className="flex gap-1">
                 <button type="button" aria-label={t('blocks.up')} disabled={i === 0} onClick={() => move(i, -1)} className="w-9 h-9 grid place-items-center rounded-lg border border-line-strong disabled:opacity-30"><Icon name="chevronUp" size={16} /></button>
                 <button type="button" aria-label={t('blocks.down')} disabled={i === blocks.length - 1} onClick={() => move(i, 1)} className="w-9 h-9 grid place-items-center rounded-lg border border-line-strong disabled:opacity-30"><Icon name="chevronDown" size={16} /></button>
-                <button type="button" aria-label={t('common.remove')} onClick={() => onChange(blocks.filter((_, j) => j !== i))} className="w-9 h-9 grid place-items-center rounded-lg border border-[#5A3A37] text-[#F2A7A0]"><Icon name="trash" size={16} /></button>
+                <button type="button" aria-label={t('common.remove')} onClick={() => onChange(blocks.filter((_, j) => j !== i))} className="w-9 h-9 grid place-items-center rounded-lg border border-danger-line text-danger"><Icon name="trash" size={16} /></button>
               </span>
             </div>
             {hint && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#3A3420] text-[#F2D98A] text-sm p-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warn-bg text-warn text-sm p-2.5">
                 <span className="min-w-0 break-words">{t('blocks.placeholderFound', { hint })}</span>
                 <button type="button" className="btn-ghost py-1.5 text-sm" onClick={() => toImage(i, hint)}><Icon name="image" size={15} />{t('blocks.toImage')}</button>
               </div>
@@ -120,10 +120,10 @@ export default function BlockEditor({ value, onChange }) {
             )}
             {b.type === 'imageHint' && (
               <>
-                <p className="text-xs italic text-cyan-300">{t('blocks.hintAdminOnly')}</p>
+                <p className="text-xs italic text-info-bar">{t('blocks.hintAdminOnly')}</p>
                 <div className="grid md:grid-cols-2 gap-3">
-                  <label className="label text-cyan-300">{t('blocks.hintEn')}<textarea className="input min-h-20 italic !border-cyan-400/60 !text-cyan-200" value={b.text || ''} onChange={(e) => upd(i, { text: e.target.value })} /></label>
-                  <label className="label text-cyan-300">{t('blocks.hintAm')}<textarea className="input min-h-20 italic !border-cyan-400/60 !text-cyan-200" lang="am" value={b.textAm || ''} onChange={(e) => upd(i, { textAm: e.target.value })} /></label>
+                  <label className="label text-info-bar">{t('blocks.hintEn')}<textarea className="input min-h-20 italic !border-info-bar/60 !text-info" value={b.text || ''} onChange={(e) => upd(i, { text: e.target.value })} /></label>
+                  <label className="label text-info-bar">{t('blocks.hintAm')}<textarea className="input min-h-20 italic !border-info-bar/60 !text-info" lang="am" value={b.textAm || ''} onChange={(e) => upd(i, { textAm: e.target.value })} /></label>
                 </div>
                 <button type="button" className="btn-ghost py-1.5 text-sm self-start" onClick={() => toImage(i, b.text || b.textAm || '')}><Icon name="image" size={15} />{t('blocks.hintToImage')}</button>
               </>
@@ -160,7 +160,7 @@ export default function BlockEditor({ value, onChange }) {
                     <ImageUploader value={b.image} folder="blocks" onChange={(image) => upd(i, { image })} />
                     {titleField(b, i)}
                     <label className="label">{t('blocks.caption')}<input className="input py-2" value={b.caption || ''} onChange={(e) => upd(i, { caption: e.target.value })} /></label>
-                    <button type="button" className="btn-ghost py-1.5 text-sm self-start text-[#F2A7A0]" onClick={() => upd(i, { image: null, caption: '', imageTitle: '', _img: false })}>{t('blocks.removeStepImage')}</button>
+                    <button type="button" className="btn-ghost py-1.5 text-sm self-start text-danger" onClick={() => upd(i, { image: null, caption: '', imageTitle: '', _img: false })}>{t('blocks.removeStepImage')}</button>
                   </>
                 ) : (
                   <button type="button" className="btn-ghost py-1.5 text-sm self-start border-dashed" onClick={() => upd(i, { _img: true })}><Icon name="image" size={15} />{t('blocks.stepImage')}</button>
@@ -169,7 +169,7 @@ export default function BlockEditor({ value, onChange }) {
             )}
             {b.type === 'image' && (
               <>
-                {b._hint && !b.image && <p className="text-xs text-[#F2D98A] break-words">{t('blocks.suggested', { hint: b._hint })}</p>}
+                {b._hint && !b.image && <p className="text-xs text-warn break-words">{t('blocks.suggested', { hint: b._hint })}</p>}
                 <ImageUploader value={b.image} folder="blocks" onChange={(image) => upd(i, { image })} />
                 {titleField(b, i)}
                 <label className="label">{t('blocks.caption')}<input className="input py-2" value={b.caption || ''} onChange={(e) => upd(i, { caption: e.target.value })} /></label>
@@ -181,7 +181,7 @@ export default function BlockEditor({ value, onChange }) {
                   <label className="label">{t('blocks.youtubeUrl')}
                     <input className="input py-2 font-mono text-sm" value={b.youtubeUrl || ''} placeholder="https://youtu.be/…" onChange={(e) => upd(i, { youtubeUrl: e.target.value })} />
                   </label>
-                  {b.youtubeUrl && !yt && <p className="text-xs text-[#F2D98A]">{t('blocks.invalidYoutube')}</p>}
+                  {b.youtubeUrl && !yt && <p className="text-xs text-warn">{t('blocks.invalidYoutube')}</p>}
                   <label className="label">{t('blocks.caption')}<input className="input py-2" value={b.caption || ''} onChange={(e) => upd(i, { caption: e.target.value })} /></label>
                 </div>
                 {yt && <img src={youtubeThumb(yt)} alt="" className="rounded-lg border border-line aspect-video object-cover w-full" />}

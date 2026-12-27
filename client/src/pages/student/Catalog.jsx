@@ -10,6 +10,7 @@ import UpgradePurchase from '../../components/UpgradePurchase.jsx';
 import TokenBalanceCard from '../../components/TokenBalanceCard.jsx';
 import useTelegramShare from '../../components/TelegramShare.jsx';
 import Icon from '../../components/Icon.jsx';
+import ArtButtons from '../../components/ArtButtons.jsx';
 import { FreeChip } from '../../components/PriceChip.jsx';
 import { LessonRow } from '../../components/SearchHits.jsx';
 import useSearch from '../../lib/useSearch.js';
@@ -90,6 +91,7 @@ export default function Catalog() {
         </p>
       )}
       {user && <TokenBalanceCard balance={summary.data ? credit : null} className="sm:max-w-md" />}
+      {!q && <ArtButtons className="sm:max-w-md" />}
       {lessonSearch.active && lessonSearch.data?.lessons.length > 0 && (
         <section className="card p-4 flex flex-col gap-2" aria-labelledby="lesson-hits">
           <h2 id="lesson-hits" className="text-lg font-semibold">{t('search.lessonsFor', { q: q.trim() })}</h2>

@@ -70,7 +70,7 @@ export default function GroupSlideshow({ group, index, children, expanded, onTog
 
   return (
     <div className="relative rounded-3xl border border-line bg-ink-deep p-2.5 sm:p-3.5 shadow-[0_0_0_1px_rgba(31,166,155,0.08)]">
-      <div className="ba-frame relative h-60 sm:h-72 lg:h-80 rounded-2xl overflow-hidden ring-1 ring-line-strong bg-ink-panel" {...pause}>
+      <div className="on-image ba-frame relative h-60 sm:h-72 lg:h-80 rounded-2xl overflow-hidden ring-1 ring-line-strong bg-ink-panel" {...pause}>
         {slides.length === 0 && (
           <div aria-hidden="true" className="absolute inset-0"
             style={{ background: 'radial-gradient(circle at 80% 20%, rgba(31,166,155,0.35), transparent 55%), radial-gradient(circle at 20% 90%, rgba(127,227,217,0.18), transparent 50%)' }} />

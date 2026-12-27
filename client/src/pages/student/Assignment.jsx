@@ -80,7 +80,7 @@ export default function Assignment() {
               </label>
             ))}
           </div>
-          {fees.data && !priceReady && <p className="text-sm text-[#F2D98A] mt-2" role="alert">{t('assign.noPrice')}</p>}
+          {fees.data && !priceReady && <p className="text-sm text-warn mt-2" role="alert">{t('assign.noPrice')}</p>}
         </fieldset>
         <div className="flex flex-col gap-2">
           <span className="text-sm text-muted">{t('assign.images')}</span>
@@ -110,7 +110,7 @@ export default function Assignment() {
             ))}
           </div>
           <div className="rounded-xl bg-ink p-4 text-sm leading-7">
-            <span className="text-muted">{t('pay.transferExactly')}</span> <strong className="text-white">{priceReady ? etb(fee) : '—'}</strong><br />
+            <span className="text-muted">{t('pay.transferExactly')}</span> <strong className="text-strong">{priceReady ? etb(fee) : '—'}</strong><br />
             <span className="text-muted">{t('pay.accountName')}:</span> {acct?.name || '—'}<br />
             <span className="text-muted">{f.method === 'CBE' ? t('pay.cbeAccount') : t('pay.telebirrNumber')}:</span> {acct?.number || '—'}
           </div>
@@ -124,7 +124,7 @@ export default function Assignment() {
           </label>
           <p className="text-xs text-muted-dim">{t('assign.payNote')}</p>
         </fieldset>
-        {msg && <p className={`text-sm ${msg.ok ? 'rounded-xl bg-teal-active p-3 text-mint' : 'text-[#F2A7A0]'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+        {msg && <p className={`text-sm ${msg.ok ? 'rounded-xl bg-teal-active p-3 text-mint' : 'text-danger'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
         <button className="btn-primary self-start" disabled={busy || !files.length || !priceReady || f.referenceId.trim().length < 4 || !f.telegramUsername}><Icon name="send" size={16} />{busy ? t('assign.sending') : t('assign.submit')}</button>
       </form>
 

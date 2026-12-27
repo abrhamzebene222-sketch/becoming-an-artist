@@ -49,12 +49,12 @@ export default function GiftCard({ gift, onClaimed }) {
           </svg>
           <span className="absolute left-3.5 right-[30%] bottom-3 flex flex-col gap-1">
             <span className="inline-flex self-start items-center gap-1 rounded-full bg-[#F2D98A] text-[#3A2A0A] text-[11px] font-bold px-2 py-0.5"><Icon name="gift" size={12} />{t('gift.badge')}</span>
-            <span className="text-lg font-semibold leading-snug text-white line-clamp-2 break-words">{title}</span>
+            <span className="text-lg font-semibold leading-snug text-strong line-clamp-2 break-words">{title}</span>
           </span>
         </span>
         <span className="flex items-center justify-between gap-3 px-3.5 py-2.5">
           <span className="text-sm font-semibold text-mint">{t('gift.tap')}</span>
-          <span className="gift-nudge w-8 h-8 rounded-full bg-teal text-[#0B1312] grid place-items-center shrink-0"><Icon name="chevronRight" size={16} /></span>
+          <span className="gift-nudge w-8 h-8 rounded-full bg-teal text-on-teal grid place-items-center shrink-0"><Icon name="chevronRight" size={16} /></span>
         </span>
       </button>
 
@@ -83,7 +83,7 @@ export default function GiftCard({ gift, onClaimed }) {
             ) : state === 'failed' ? (
               <>
                 <h2 id="gift-title" className="text-lg font-semibold">{title}</h2>
-                <p className="text-sm text-[#F2A7A0]" role="alert">{t('gift.retryText')}</p>
+                <p className="text-sm text-danger" role="alert">{t('gift.retryText')}</p>
                 <div className="flex gap-2 w-full">
                   <button type="button" data-autofocus className="btn-primary flex-1" onClick={open}>{t('gift.retry')}</button>
                   <button type="button" className="btn-ghost" onClick={close}>{t('tokens.no')}</button>

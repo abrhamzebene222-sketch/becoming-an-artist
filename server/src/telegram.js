@@ -4,22 +4,25 @@
 // Then open the "link admin chat" deep link once, so reward tickets and assignment PDFs reach the admin.
 //
 // Flow:
-//  • Student (web, Board 3) → enters Telegram username (guard) → opens t.me/<bot>?start=link_<code> → account linked.
-//  • Bot menu: Share App (APK) · Share Web Link · Milestones & Rewards · My Progress.
-//  • Every NEW Telegram user who opens t.me/<bot>?start=r_<referralCode>_<campaign> counts as one share
-//    (web sign-ups through <site>/?ref=<code>&c=<campaign> count too).
+//  • Student (app, Board 3) → enters Telegram username (guard) → opens t.me/<bot>?start=link_<code> → account linked.
+//  • Bot menu: Share App (APK) · Share Channel · Buy Artwork · Sell Artwork (see artwork.js) · Milestones & Rewards · My Progress.
+//  • A share counts only when a NEW Telegram user opens the sharer's personal bot link, once per person:
+//      app (APK) link  t.me/<bot>?start=r_<referralCode>_<campaign>  → counts when it is opened
+//      channel link    t.me/<bot>?start=c_<referralCode>_<campaign>  → counts after the person has joined the channel (getChatMember)
+//    Web sign-ups do not count.
 //  • Milestone reached → ticket sent to the admin chat with [Approve] [Reject] (also visible in the web admin).
 //  • Approve → credit (ETB) added to the student's account → student unlocks premium courses/groups with it.
 import crypto from 'node:crypto';
 import {
-  User, ReferralCampaign, ReferralShare, RewardTicket, CreditTransaction,
+  User, ReferralCampaign, ReferralShare, RewardTicket, CreditTransaction, TelegramVisitor,
 } from './models/index.js';
 import { getSetting, setSetting } from './lib.js';
 import { encrypt, decrypt } from './secret.js';
 import { notifyUser, notifyAdmins } from './notify.js';
+import { startForm, cancelForm, onFormMessage, isArtButton, onArtButton, sendPending } from './artwork.js';
 
 const API = 'https://api.telegram.org';
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // ---------- Settings ----------
 let cfgCache = null;
@@ -35,7 +38,6 @@ export async function botConfig() {
     adminLinkCode: await getSetting('telegramAdminLinkCode', ''),
     apkFileId: await getSetting('telegramApkFileId', ''),
     contact: await getSetting('telegramContact', ''),
-    webUrl: (await getSetting('telegramWebUrl', '')) || (process.env.PUBLIC_ORIGIN || '').split(',')[0].trim(),
   };
   cfgAt = Date.now();
   return cfgCache;
@@ -51,11 +53,15 @@ export async function tg(method, payload = {}, token) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({ ok: false, description: `HTTP ${res.status}` }));
-  if (!data.ok) throw new Error(data.description || 'Telegram error');
+  if (!data.ok) {
+    const e = new Error(data.description || 'Telegram error');
+    e.refused = data.error_code >= 400 && data.error_code < 500;   // a clear "no" from Telegram: nothing was sent
+    throw e;
+  }
   return data.result;
 }
 
-const send = (chatId, text, extra = {}) =>
+export const send = (chatId, text, extra = {}) =>
   tg('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
 
 /** Send a generated file (e.g. assignment PDF) to the admin chat. */
@@ -75,7 +81,7 @@ export async function sendAdminDocument(buffer, filename, caption, mimeType = 'a
 // ---- Channel posts (app update APK) ----
 /** Bot API upload limit for sendDocument (multipart). Bigger files must be posted in the channel by hand. */
 export const TELEGRAM_UPLOAD_LIMIT = 50 * 1000 * 1000;
-const channelRef = (c) => {
+export const channelRef = (c) => {
   const v = String(c || '').trim().replace(/^https?:\/\/t\.me\//, '');
   if (!v) return '';
   return /^-?\d+$/.test(v) ? v : `@${v.replace(/^@/, '')}`;
@@ -111,7 +117,7 @@ export async function sendAdminMessage(text, extra) {
 }
 
 /** Admin › Telegram bot › Save. `token` may be empty (keep the stored one). */
-export async function configureBot({ token, channel, webUrl, contact, origin }) {
+export async function configureBot({ token, channel, contact, origin }) {
   const current = await botConfig();
   const useToken = token && !token.includes('…') ? token.trim() : current.token;
   if (!useToken) throw Object.assign(new Error('telegramTokenInvalid'), { code: 'telegramTokenInvalid' });
@@ -124,7 +130,6 @@ export async function configureBot({ token, channel, webUrl, contact, origin }) 
   await setSetting('telegramWebhookSecret', secret);
   if (channel !== undefined) await setSetting('telegramChannel', String(channel || '').trim().replace(/^https?:\/\/t\.me\//, '@'));
   if (contact !== undefined) await setSetting('telegramContact', String(contact || '').trim().replace(/^https?:\/\/t\.me\//, '').replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, ''));
-  if (webUrl !== undefined) await setSetting('telegramWebUrl', String(webUrl || '').trim().replace(/\/$/, ''));
   if (!current.adminLinkCode) await setSetting('telegramAdminLinkCode', crypto.randomBytes(9).toString('base64url'));
   invalidateBotConfig();
 
@@ -143,6 +148,9 @@ export async function configureBot({ token, channel, webUrl, contact, origin }) 
     commands: [
       { command: 'start', description: 'Menu / ዋና ማውጫ' },
       { command: 'progress', description: 'My shares & rewards / የኔ ሂደት' },
+      { command: 'buy', description: 'Buy Artwork / ስዕል ይግዙ' },
+      { command: 'sell', description: 'Sell Artwork / ስዕል ይሽጡ' },
+      { command: 'cancel', description: 'Cancel the form / ቅጹን ሰርዝ' },
     ],
   }, useToken).catch(() => {});
   return { username: me.username, webhook };
@@ -157,7 +165,6 @@ export async function botStatus() {
     tokenMasked: cfg.token ? `${cfg.token.slice(0, 6)}…${cfg.token.slice(-4)}` : '',
     username: cfg.username,
     channel: cfg.channel,
-    webUrl: cfg.webUrl,
     contact: cfg.contact,
     adminChatLinked: !!cfg.adminChatId,
     adminLinkUrl: cfg.username && cfg.adminLinkCode ? `https://t.me/${cfg.username}?start=admin_${cfg.adminLinkCode}` : '',
@@ -182,7 +189,17 @@ export async function ensureReferralCode(user) {
 
 export const botLink = (cfg, payload) => `https://t.me/${cfg.username}${payload ? `?start=${payload}` : ''}`;
 export const referralBotLink = (cfg, user, campaign) => botLink(cfg, `r_${user.referralCode}_${campaign.code}`);
-export const referralWebLink = (cfg, user, campaign) => (cfg.webUrl ? `${cfg.webUrl}/?ref=${user.referralCode}&c=${campaign.code}` : '');
+/** Same as referralBotLink, but for channel sharing: it counts only after the friend has joined the channel. '' without a public channel. */
+export const referralChannelLink = (cfg, user, campaign) => (channelUrl(cfg) ? botLink(cfg, `c_${user.referralCode}_${campaign.code}`) : '');
+
+const BUY_TEXT = 'ስዕል መግዛት ፈልጋለሁ';
+/** Opens the owner's Telegram chat with the message already typed (+ the artwork title when it comes from an artwork post). */
+export const buyLink = (cfg, title) => `https://t.me/${cfg.contact}?text=${encodeURIComponent(title ? `${BUY_TEXT}: ${title}` : BUY_TEXT)}`;
+/** Buy / Sell links for the app and the channel menu. Until the owner's username is saved, "Buy" opens the bot, which explains it. */
+export const artLinks = (cfg) => ({
+  buyUrl: cfg.contact ? buyLink(cfg) : (cfg.username ? botLink(cfg, 'buy') : ''),
+  sellUrl: cfg.username ? botLink(cfg, 'sell') : '',
+});
 
 /** One-time deep link that connects the student's web account to their Telegram account. */
 export async function createLinkUrl(userId) {
@@ -231,36 +248,73 @@ async function announceTicket(ticket, user, campaign) {
   });
 }
 
-/** A web visitor signed up through someone's share link. */
-export async function recordWebReferral(newUser, refCode, campCode) {
-  if (!refCode || !campCode) return;
-  const [referrer, campaign] = await Promise.all([
-    User.findOne({ referralCode: String(refCode).toUpperCase() }),
-    ReferralCampaign.findOne({ code: String(campCode), isActive: true }),
-  ]);
-  if (!referrer || !campaign || String(referrer._id) === String(newUser._id)) return;
-  if (await ReferralShare.exists({ campaign: campaign._id, referredUser: newUser._id })) return;
-  try {
-    await ReferralShare.create({ campaign: campaign._id, referrer: referrer._id, referredUser: newUser._id, channel: 'web' });
-  } catch (e) { if (e.code === 11000) return; throw e; }
-  await afterShare(referrer, campaign);
+/**
+ * Remember everyone who uses the bot. Only the very first contact can become a referral, so people who already used the bot
+ * (or already have a linked account) never count, and nobody counts twice.
+ * `ref` = { via: 'app' | 'channel', code, campaign } when that first contact is a personal link.
+ */
+async function rememberVisitor(from, ref) {
+  const telegramId = String(from.id);
+  const seen = await TelegramVisitor.findOne({ telegramId });
+  if (seen) return seen;
+  const row = { telegramId, status: 'none' };
+  if (ref && !from.is_bot) {
+    const [referrer, campaign, known] = await Promise.all([
+      User.findOne({ referralCode: ref.code.toUpperCase() }),
+      ReferralCampaign.findOne({ code: ref.campaign, isActive: true }),
+      // people from before this list existed
+      Promise.all([User.exists({ telegramId }), ReferralShare.exists({ telegramId })]).then((r) => r.some(Boolean)),
+    ]);
+    if (referrer && campaign && !known) Object.assign(row, { referrer: referrer._id, campaign: campaign._id, via: ref.via, status: 'waiting' });
+  }
+  try { return await TelegramVisitor.create(row); } catch (e) {
+    if (e.code === 11000) return TelegramVisitor.findOne({ telegramId });
+    throw e;
+  }
 }
 
-async function recordTelegramReferral(refCode, campCode, from) {
-  const [referrer, campaign] = await Promise.all([
-    User.findOne({ referralCode: String(refCode).toUpperCase() }),
-    ReferralCampaign.findOne({ code: String(campCode), isActive: true }),
-  ]);
-  if (!referrer || !campaign) return null;
-  if (referrer.telegramId === String(from.id)) return campaign; // can't refer yourself
-  // Each Telegram person counts once per campaign (unique index + explicit check)
-  if (await ReferralShare.exists({ campaign: campaign._id, telegramId: String(from.id) })) return campaign;
-  if (await User.exists({ telegramId: String(from.id), createdAt: { $lt: new Date(Date.now() - 24 * 3600 * 1000) } })) return campaign; // existing members don't count
+/** 'yes' | 'no' | 'unknown' (Telegram could not tell us, e.g. the bot is not an admin of the channel) */
+async function channelMembership(telegramId, cfg) {
+  const chat = channelRef(cfg.channel);
+  if (!chat) return 'unknown';
   try {
-    await ReferralShare.create({ campaign: campaign._id, referrer: referrer._id, telegramId: String(from.id), channel: 'telegram' });
-    await afterShare(referrer, campaign);
-  } catch (e) { if (e.code !== 11000) throw e; }
-  return campaign;
+    const m = await tg('getChatMember', { chat_id: chat, user_id: Number(telegramId) });
+    return ['creator', 'administrator', 'member'].includes(m.status) || (m.status === 'restricted' && m.is_member) ? 'yes' : 'no';
+  } catch (e) {
+    if (/user not found|participant_id_invalid|user_not_participant/i.test(e.message)) return 'no';
+    console.warn('getChatMember failed (is the bot an admin of the channel?):', e.message);
+    return 'unknown';
+  }
+}
+
+/** Count a waiting referral if everything is verified. Safe to call again and again. */
+async function settleReferral(visitor, cfg) {
+  if (visitor?.status !== 'waiting') return visitor?.status || 'none';
+  const [referrer, campaign] = await Promise.all([User.findById(visitor.referrer), ReferralCampaign.findById(visitor.campaign)]);
+  if (!referrer || !campaign?.isActive) return 'waiting';
+  if (!referrer.telegramId) return 'waiting';                 // cannot rule out a self-referral until the sharer links Telegram
+  if (referrer.telegramId === visitor.telegramId) {           // can't refer yourself
+    await TelegramVisitor.updateOne({ _id: visitor._id }, { status: 'rejected' });
+    return 'rejected';
+  }
+  if (visitor.via === 'channel') {
+    const member = await channelMembership(visitor.telegramId, cfg);
+    if (member !== 'yes') return member === 'no' ? 'not_joined' : 'unknown';
+  }
+  let created = true;
+  try {
+    // The unique index (campaign + telegramId) decides: the second try creates nothing
+    await ReferralShare.create({ campaign: campaign._id, referrer: referrer._id, telegramId: visitor.telegramId, channel: visitor.via === 'channel' ? 'channel' : 'telegram' });
+  } catch (e) { if (e.code !== 11000) throw e; created = false; }
+  await TelegramVisitor.updateOne({ _id: visitor._id }, { status: 'counted', countedAt: new Date() });
+  if (created) await afterShare(referrer, campaign);
+  return 'counted';
+}
+
+/** The sharer has just linked Telegram: friends who opened the links before that can be counted now. */
+async function settleWaitingFor(user, cfg) {
+  const rows = await TelegramVisitor.find({ referrer: user._id, status: 'waiting' }).sort({ createdAt: 1 }).limit(300);
+  for (const v of rows) await settleReferral(v, cfg).catch((e) => console.warn('referral', e.message));
 }
 
 /** Approve / reject a reward ticket — from the admin's Telegram buttons OR from the web admin. */
@@ -294,41 +348,48 @@ export async function decideTicket(ticketId, decision, via) {
 }
 
 // ---------- Bot conversation ----------
-function menuKeyboard(cfg) {
-  const rows = [
-    [{ text: '📱 Share App (APK)', callback_data: 'share_apk' }, { text: '🔗 Share Web Link', callback_data: 'share_link' }],
+const isAdminChatId = (chatId, cfg) => !!cfg.adminChatId && String(chatId) === String(cfg.adminChatId);
+const BUTTON = {
+  shareApp: '📱 መተግበሪያ ያጋሩ / Share App (APK)',
+  shareChannel: '📣 ቻናል ያጋሩ / Share Channel',
+  buy: '🖼 ስዕል ይግዙ / Buy Artwork',
+  sell: '💰 ስዕል ይሽጡ / Sell Artwork',
+};
+
+function menuKeyboard(cfg, chatId) {
+  const channel = channelUrl(cfg);
+  return { inline_keyboard: [
+    ...(isAdminChatId(chatId, cfg) ? [
+      [{ text: '➕ የራሴን ስዕል ለጥፍ / Post my artwork', callback_data: 'own' }],
+      [{ text: '🕓 የሚጠብቁ ስዕሎች / Pending artworks', callback_data: 'pending' }],
+    ] : []),
+    [{ text: BUTTON.shareApp, callback_data: 'share_apk' }],
+    [{ text: BUTTON.shareChannel, callback_data: 'share_ch' }],
+    [cfg.contact ? { text: BUTTON.buy, url: buyLink(cfg) } : { text: BUTTON.buy, callback_data: 'buy' }],
+    [{ text: BUTTON.sell, callback_data: 'sell' }],
     [{ text: '🎯 Milestones & Rewards', callback_data: 'ms' }, { text: '📊 My Progress', callback_data: 'prog' }],
-  ];
-  const extra = [];
-  if (cfg.webUrl) extra.push({ text: '🌐 Open app', url: cfg.webUrl });
-  if (cfg.channel) extra.push({ text: '📢 Channel', url: `https://t.me/${cfg.channel.replace(/^@/, '')}` });
-  if (extra.length) rows.push(extra);
-  return { inline_keyboard: rows };
+    ...(channel ? [[{ text: '📢 Channel', url: channel }]] : []),
+  ] };
 }
 
 // ---- Channel menu post: same text as the bot menu, but every button is a link that opens the bot (and starts it) ----
-const START_ACTIONS = { share_apk: 'share_apk', ms: 'ms', prog: 'prog' };   // /start payload → same action as the bot's inline button
+const START_ACTIONS = ['share_apk', 'share_ch', 'ms', 'prog', 'buy', 'sell'];   // /start payload → same action as the bot's inline button
 const menuText = (user) => `🎨 <b>Becoming an Artist</b>\n${user ? `👋 ${esc(user.name)}\n` : ''}`
   + `${esc('ጓደኞችዎን ይጋብዙ፣ ግቦችን ይድረሱ እና የኮርስ ክሬዲት ያግኙ።')}\n${esc('Invite friends, reach milestones and earn course credit.')}`;
 
-/** Post the menu (no "Share Web Link") to the configured channel. The bot must be an admin of the channel. */
+/** Post the menu to the configured channel. The bot must be an admin of the channel. */
 export async function postChannelMenu() {
   const cfg = await botConfig();
   const chat = channelRef(cfg.channel);
   if (!cfg.token || !cfg.username || !chat) return { ok: false, status: 'not_configured' };
+  const art = artLinks(cfg);
   const rows = [
-    [{ text: '📱 Share App (APK)', url: botLink(cfg, 'share_apk') }],
+    [{ text: BUTTON.shareApp, url: botLink(cfg, 'share_apk') }],
+    [{ text: BUTTON.shareChannel, url: botLink(cfg, 'share_ch') }],
+    [{ text: BUTTON.buy, url: art.buyUrl }],
+    [{ text: BUTTON.sell, url: art.sellUrl }],
     [{ text: '🎯 Milestones & Rewards', url: botLink(cfg, 'ms') }, { text: '📊 My Progress', url: botLink(cfg, 'prog') }],
   ];
-  // Buy / sell art → opens the owner's own Telegram chat with the message already typed (if the client supports ?text=; otherwise the chat just opens)
-  if (cfg.contact) {
-    const chatLink = (txt) => `https://t.me/${cfg.contact}?text=${encodeURIComponent(txt)}`;
-    rows.push([
-      { text: '🖼 Buy Art / ስዕል ይግዙ', url: chatLink('Buy Artwork / ስዕል መግዛት እፈልጋለሁ') },
-      { text: '💰 Sell Art / ስዕል ይሽጡ', url: chatLink('Sell Artwork / ስዕል መሸጥ እፈልጋለሁ') },
-    ]);
-  }
-  if (cfg.webUrl) rows.push([{ text: '🌐 Open app', url: cfg.webUrl }]);
   try {
     const r = await send(chat, menuText(null), { reply_markup: { inline_keyboard: rows } });
     const id = r?.message_id;
@@ -338,15 +399,18 @@ export async function postChannelMenu() {
   }
 }
 
-const sendMenu = (chatId, cfg, user) => send(chatId,
-  `🎨 <b>Becoming an Artist</b>\n${user ? `👋 ${esc(user.name)}\n` : ''}`
-  + `${esc('ጓደኞችዎን ይጋብዙ፣ ግቦችን ይድረሱ እና የኮርስ ክሬዲት ያግኙ።')}\n${esc('Invite friends, reach milestones and earn course credit.')}`,
-  { reply_markup: menuKeyboard(cfg) });
+const sendMenu = (chatId, cfg, user) => send(chatId, menuText(user), { reply_markup: menuKeyboard(cfg, chatId) });
 
 const sendNeedLink = (chatId, cfg) => send(chatId,
   `🔗 ${esc('መጀመሪያ መለያዎን ያገናኙ፦ መተግበሪያውን ይክፈቱ › ካታሎግ › የማጋሪያ ሰሌዳ › "በቴሌግራም አጋራ"።')}\n`
   + `${esc('Link your account first: open the app › Catalog › Referral board › "Share via Telegram".')}`,
-  cfg.webUrl ? { reply_markup: { inline_keyboard: [[{ text: '🌐 Open app', url: cfg.webUrl }]] } } : {});
+  cfg.apkFileId ? { reply_markup: { inline_keyboard: [[{ text: '📥 መተግበሪያውን ያውርዱ / Get the app (APK)', callback_data: 'get_apk' }]] } } : {});
+
+/** The app itself, for someone who does not have it yet. */
+async function sendAppFile(chatId, fileId) {
+  if (!fileId) return send(chatId, esc('መተግበሪያው (APK) ገና አልተጫነም፤ እባክዎ ቆይተው ይሞክሩ።\nThe app (APK) is not uploaded yet. Please try again later.'));
+  return tg('sendDocument', { chat_id: chatId, document: fileId, caption: '🎨 Becoming an Artist\nመተግበሪያውን ይጫኑ / Install the app' });
+}
 
 async function chooseCampaign(chatId, prefix, cfg, user, sendOne) {
   const list = await ReferralCampaign.find({ isActive: true }).sort({ createdAt: 1 });
@@ -357,29 +421,53 @@ async function chooseCampaign(chatId, prefix, cfg, user, sendOne) {
   });
 }
 
+const shareButton = (link, text) => ({ inline_keyboard: [[{ text: '📤 Share / አጋራ', url: `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}` }]] });
+
 async function sendApk(chatId, cfg, user, campaign) {
   await ensureReferralCode(user);
   const link = referralBotLink(cfg, user, campaign);
   const fileId = campaign.apkFileId || cfg.apkFileId;
   if (!fileId) {
-    await send(chatId, esc('APK ገና አልተጫነም — የድር ሊንኩን ያጋሩ / The APK is not uploaded yet — share the web link instead.'));
-    return sendLink(chatId, cfg, user, campaign);
+    return send(chatId, esc('መተግበሪያው (APK) ገና አልተጫነም። ለጊዜው ቻናሉን ያጋሩ።\nThe APK is not uploaded yet. For now, share the channel.'),
+      { reply_markup: { inline_keyboard: [[{ text: BUTTON.shareChannel, callback_data: 'share_ch' }]] } });
   }
-  await tg('sendDocument', {
+  const shareText = campaign.kind === 'sponsored' && campaign.sponsorName
+    ? `${campaign.title} — ${campaign.sponsorName}` : 'Learn art with Becoming an Artist 🎨';
+  return tg('sendDocument', {
     chat_id: chatId, document: fileId, parse_mode: 'HTML',
-    caption: `🎨 Becoming an Artist — ${esc(campaign.title)}\n${esc('ይህን APK ለጓደኞችዎ ያስተላልፉ። እያንዳንዱ ጓደኛ በሊንክዎ ሲገባ ይቆጠራል፦')}\n${esc('Forward this APK. Each friend who opens your link counts:')}\n${link}`,
+    caption: `🎨 Becoming an Artist — ${esc(campaign.title)}\n${esc('ይህን APK ለጓደኞችዎ ያስተላልፉ። በሊንክዎ ቦቱን ለመጀመሪያ ጊዜ የሚከፍት እያንዳንዱ ሰው ይቆጠራል፦')}\n${esc('Forward this APK. Each person who opens the bot for the first time with your link counts:')}\n${link}`,
+    reply_markup: shareButton(link, shareText),
   });
 }
 
-async function sendLink(chatId, cfg, user, campaign) {
+async function sendChannelShare(chatId, cfg, user, campaign) {
   await ensureReferralCode(user);
-  const link = referralBotLink(cfg, user, campaign);
-  const web = referralWebLink(cfg, user, campaign);
-  const shareText = campaign.kind === 'sponsored' && campaign.sponsorName
-    ? `${campaign.title} — ${campaign.sponsorName}` : 'Learn art with Becoming an Artist 🎨';
-  await send(chatId,
-    `🔗 <b>${esc(campaign.title)}</b>\n${esc('የእርስዎ የግል ሊንክ / Your personal link')}:\n${link}${web ? `\n\n🌐 Web: ${web}` : ''}`,
-    { reply_markup: { inline_keyboard: [[{ text: '📤 Share / አጋራ', url: `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(shareText)}` }]] } });
+  const link = referralChannelLink(cfg, user, campaign);
+  if (!link) return send(chatId, esc('ቻናሉ ገና አልተዘጋጀም። / The channel is not set up yet.'));
+  return send(chatId,
+    `📣 <b>${esc(campaign.title)}</b>\n${esc('የቻናል ማጋሪያ ሊንክዎ / Your channel sharing link')}:\n${link}\n\n`
+    + `${esc('አንድ ሰው የሚቆጠረው ቦቱን ለመጀመሪያ ጊዜ በሊንክዎ ሲከፍት እና ቻናሉን ሲቀላቀል ነው።')}\n`
+    + `${esc('A person counts when they open the bot for the first time with your link and join the channel.')}`,
+    { reply_markup: shareButton(link, 'የስዕል ቻናላችንን ይቀላቀሉ / Join our art channel 🎨') });
+}
+
+/** Shown to someone who opened a channel link: join, then let the bot check it. */
+const sendJoinChannel = (chatId, cfg) => send(chatId,
+  `📢 ${esc('ቻናላችንን ይቀላቀሉ፣ ከዚያ "ተቀላቅያለሁ" ይጫኑ።')}\n${esc('Join our channel, then tap "I joined".')}`,
+  { reply_markup: { inline_keyboard: [
+    [{ text: '📢 ቻናሉን ይቀላቀሉ / Join channel', url: channelUrl(cfg) }],
+    [{ text: '✅ ተቀላቅያለሁ / I joined', callback_data: 'joined' }],
+  ] } });
+
+async function onJoined(chatId, from, cfg) {
+  const member = await channelMembership(String(from.id), cfg);
+  if (member === 'no') {
+    await send(chatId, esc('ገና ቻናሉን አልተቀላቀሉም። / You have not joined the channel yet.'));
+    return sendJoinChannel(chatId, cfg);
+  }
+  if (member === 'unknown') return send(chatId, esc('ማረጋገጥ አልተቻለም፤ እባክዎ ቆይተው "ተቀላቅያለሁ" ን እንደገና ይጫኑ።\nCould not check. Please tap "I joined" again later.'));
+  await settleReferral(await rememberVisitor(from), cfg);
+  return send(chatId, esc('✅ ቻናሉን ስለተቀላቀሉ እናመሰግናለን! / Thank you for joining the channel!'));
 }
 
 async function sendMilestones(chatId) {
@@ -407,6 +495,12 @@ async function sendProgress(chatId, user) {
   return send(chatId, `📊 <b>${esc('የእርስዎ ሂደት / Your progress')}</b>\n${lines.join('\n') || '—'}\n\n💳 Credit: <b>${fresh?.creditEtb || 0} ETB</b>${tk ? `\n\n🎫\n${tk}` : ''}`);
 }
 
+/** "r_CODE_CAMPAIGN" (app / APK link) or "c_CODE_CAMPAIGN" (channel link) */
+function parseReferral(payload) {
+  const r = String(payload || '').match(/^([rc])_([A-Za-z0-9]+)_([A-Za-z0-9]+)$/);
+  return r ? { via: r[1] === 'c' ? 'channel' : 'app', code: r[2], campaign: r[3] } : null;
+}
+
 async function onStart(m, payload, cfg) {
   const chatId = m.chat.id;
   const from = m.from || {};
@@ -414,7 +508,7 @@ async function onStart(m, payload, cfg) {
     if (cfg.adminLinkCode && payload.slice(6) === cfg.adminLinkCode) {
       await setSetting('telegramAdminChatId', String(chatId));
       invalidateBotConfig();
-      return send(chatId, '✅ This chat will now receive reward tickets and assignment PDFs.\n✅ ይህ ቻት የሽልማት ጥያቄዎችን እና የአሳይንመንት PDF ይቀበላል።\n\nTip: send the APK file here with the caption /setapk to share it from the bot.');
+      return send(chatId, '✅ This chat will now receive reward tickets and assignment PDFs.\n✅ ይህ ቻት የሽልማት ጥያቄዎችን እና የአሳይንመንት PDF ይቀበላል።\n\nTip: send the APK file here with the caption /setapk to share it from the bot.\n➕ የራስዎን ስዕል ለመለጠፍ /start ይላኩ። / Send /start to post your own artwork.');
     }
     return send(chatId, '⛔ Invalid admin link.');
   }
@@ -430,23 +524,35 @@ async function onStart(m, payload, cfg) {
     await user.save();
     await ensureReferralCode(user);
     await notifyUser(user._id, { type: 'telegram_linked', params: {}, title: 'Telegram linked', body: user.telegramUsername, link: '/rewards' });
+    await settleWaitingFor(user, cfg);
     await send(chatId, `✅ ${esc('መለያዎ ተገናኝቷል / Your account is linked')}, ${esc(user.name)}!`);
     return sendMenu(chatId, cfg, user);
   }
-  if (START_ACTIONS[payload]) {   // opened from a button under the channel post → run that action right away
-    return onCallback({ data: START_ACTIONS[payload], message: { chat: { id: chatId } }, from }, cfg);
+  if (START_ACTIONS.includes(payload)) {   // opened from a button under the channel post → run that action right away
+    return onCallback({ data: payload, message: { chat: { id: chatId } }, from }, cfg);
   }
-  const ref = payload.match(/^r_([A-Za-z0-9]+)_([A-Za-z0-9]+)$/);
+  const ref = parseReferral(payload);
   if (ref) {
-    const campaign = await recordTelegramReferral(ref[1], ref[2], from);
+    // handleUpdate has already stored this person (and the referral, if they are new)
+    await settleReferral(await rememberVisitor(from, ref), cfg);
+    const campaign = await ReferralCampaign.findOne({ code: ref.campaign, isActive: true });
     if (campaign?.kind === 'sponsored' && campaign.sponsorUrl) {
       await send(chatId, `⭐ <b>${esc(campaign.title)}</b>${campaign.sponsorName ? ` — ${esc(campaign.sponsorName)}` : ''}\n${esc(campaign.description)}`,
         { reply_markup: { inline_keyboard: [[{ text: '👉 Open', url: campaign.sponsorUrl }]] } }).catch(() => {});
     }
+    if (ref.via === 'channel' && channelUrl(cfg)) await sendJoinChannel(chatId, cfg);
+    const fileId = campaign?.apkFileId || cfg.apkFileId;
+    if (ref.via === 'app' && fileId) await sendAppFile(chatId, fileId).catch((e) => console.warn('APK not sent:', e.message));
+  } else if (!payload) {
+    await cancelForm(chatId, from);   // a plain /start always leads back to the menu
   }
   const user = await User.findOne({ telegramId: String(from.id) });
   return sendMenu(chatId, cfg, user);
 }
+
+const sendBuy = (chatId, cfg) => (cfg.contact
+  ? send(chatId, esc('ስዕል ለመግዛት ከታች ይጫኑ። / Tap below to buy artwork.'), { reply_markup: { inline_keyboard: [[{ text: BUTTON.buy, url: buyLink(cfg) }]] } })
+  : send(chatId, esc('የሽያጭ አድራሻው ገና አልተዘጋጀም፤ እባክዎ ቆይተው ይሞክሩ።\nThe contact for buying is not set up yet. Please try again later.')));
 
 async function onCallback(q, cfg) {
   const data = String(q.data || '');
@@ -462,18 +568,26 @@ async function onCallback(q, cfg) {
     return;
   }
   if (data === 'ms') return sendMilestones(chatId);
+  // Open to everybody, no linked account needed
+  if (isArtButton(data)) return onArtButton(q, cfg);
+  if (data === 'sell') return startForm('seller', chatId, q.from, cfg);
+  if (data === 'own') return startForm('own', chatId, q.from, cfg);       // admin chat only (checked inside)
+  if (data === 'pending') return sendPending(chatId, cfg);                // admin chat only (checked inside)
+  if (data === 'buy') return sendBuy(chatId, cfg);
+  if (data === 'joined') return onJoined(chatId, q.from, cfg);
+  if (data === 'get_apk') return sendAppFile(chatId, cfg.apkFileId);
 
   const user = await User.findOne({ telegramId: String(q.from.id) });
   if (!user) return sendNeedLink(chatId, cfg);
   if (data === 'menu') return sendMenu(chatId, cfg, user);
   if (data === 'prog') return sendProgress(chatId, user);
   if (data === 'share_apk') return chooseCampaign(chatId, 'apk', cfg, user, sendApk);
-  if (data === 'share_link') return chooseCampaign(chatId, 'lnk', cfg, user, sendLink);
+  if (data === 'share_ch') return chooseCampaign(chatId, 'chn', cfg, user, sendChannelShare);
   const [kind, code] = data.split(':');
-  if (['apk', 'lnk'].includes(kind) && code) {
+  if (['apk', 'chn'].includes(kind) && code) {
     const c = await ReferralCampaign.findOne({ code, isActive: true });
     if (!c) return send(chatId, esc('Campaign ended.'));
-    return kind === 'apk' ? sendApk(chatId, cfg, user, c) : sendLink(chatId, cfg, user, c);
+    return kind === 'apk' ? sendApk(chatId, cfg, user, c) : sendChannelShare(chatId, cfg, user, c);
   }
   return sendMenu(chatId, cfg, user);
 }
@@ -482,7 +596,10 @@ async function onCallback(q, cfg) {
 export async function handleUpdate(update) {
   const cfg = await botConfig();
   if (!cfg.token) return;
-  if (update.callback_query) return onCallback(update.callback_query, cfg);
+  if (update.callback_query) {
+    if (update.callback_query.message?.chat?.type === 'private') await rememberVisitor(update.callback_query.from);
+    return onCallback(update.callback_query, cfg);
+  }
   const m = update.message;
   if (!m) return;
   const chatId = m.chat.id;
@@ -502,8 +619,14 @@ export async function handleUpdate(update) {
   }
 
   const text = String(m.text || '').trim();
-  if (text.startsWith('/start')) return onStart(m, text.split(/\s+/)[1] || '', cfg);
+  // Before anything else: is this person new, and did they come through someone's personal link?
+  if (m.chat.type === 'private' && m.from) await rememberVisitor(m.from, parseReferral(text.match(/^\/start\s+(\S+)/)?.[1]));
+  if (/^\/start\b/.test(text)) return onStart(m, text.split(/\s+/)[1] || '', cfg);
   if (text.startsWith('/chatid')) return send(chatId, `chat id: <code>${chatId}</code>`);
+  if (text.startsWith('/sell')) return startForm('seller', chatId, m.from, cfg);
+  if (text.startsWith('/buy')) return sendBuy(chatId, cfg);
+  if (text.startsWith('/cancel') && await cancelForm(chatId, m.from)) return send(chatId, '✖️ ተሰርዟል። / Cancelled.');
+  if (!text.startsWith('/') && await onFormMessage(m, cfg)) return undefined;   // an answer in an artwork form
   const user = await User.findOne({ telegramId: String(m.from?.id) });
   if (text.startsWith('/progress')) return user ? sendProgress(chatId, user) : sendNeedLink(chatId, cfg);
   if (m.chat.type === 'private') return sendMenu(chatId, cfg, user);

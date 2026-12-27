@@ -74,7 +74,7 @@ export default function ImageUploader({ value, onChange, folder = 'misc', replac
           </div>
         </div>
       </div>
-      {err && <p className="text-xs text-[#F2A7A0]" role="alert">{err}</p>}
+      {err && <p className="text-xs text-danger" role="alert">{err}</p>}
     </div>
   );
 }

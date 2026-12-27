@@ -52,7 +52,7 @@ export function SearchPanel({ q, search, onNavigate, onSeeAll }) {
   return (
     <div className={`flex flex-col gap-0.5 rounded-xl border border-line bg-ink p-1.5 ${search.loading ? 'opacity-70' : ''}`}
       role="region" aria-label={t('search.results')} aria-live="polite">
-      {search.error && <p className="px-3 py-2 text-xs text-[#F2D98A]">{search.error.message}</p>}
+      {search.error && <p className="px-3 py-2 text-xs text-warn">{search.error.message}</p>}
       {!search.error && !d && <p className="px-3 py-2 text-xs text-muted">{t('search.searching')}</p>}
       {!search.error && empty && !search.loading && <p className="px-3 py-2 text-xs text-muted">{t('search.noResults', { q: q.trim() })}</p>}
       {d?.courses.length > 0 && (

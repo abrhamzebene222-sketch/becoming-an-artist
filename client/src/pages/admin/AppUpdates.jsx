@@ -76,7 +76,7 @@ export default function AppUpdates() {
             <input className="input" type="file" accept=".apk,application/vnd.android.package-archive" onChange={pick} />
           </label>
           {file && <p className="text-xs text-muted-dim">{file.name} · {mb(file.size)}</p>}
-          {tooBig && <p className="text-sm text-[#F2A7A0]" role="alert">{t('admin.appUpdates.apkTooBig')}</p>}
+          {tooBig && <p className="text-sm text-danger" role="alert">{t('admin.appUpdates.apkTooBig')}</p>}
           {file && !tooBig && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.sendToChannel} onChange={(e) => set({ sendToChannel: e.target.checked })} /> {t('admin.appUpdates.sendToChannel')}
@@ -88,7 +88,7 @@ export default function AppUpdates() {
           <input type="checkbox" checked={form.mandatory} onChange={(e) => set({ mandatory: e.target.checked })} /> {t('admin.appUpdates.mandatory')}
         </label>
 
-        {err && <p className="text-sm text-[#F2A7A0]" role="alert">{err}</p>}
+        {err && <p className="text-sm text-danger" role="alert">{err}</p>}
         {msg && <p className="text-sm text-mint" role="status">{msg}</p>}
         <div><button className="btn-primary py-2.5" disabled={busy}>{busy ? t('admin.appUpdates.publishing') : t('admin.appUpdates.publish')}</button></div>
       </form>
@@ -100,7 +100,7 @@ export default function AppUpdates() {
           <article key={v.id} className="card p-4 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-medium break-words">{v.versionName} <span className="text-muted font-normal">· #{v.versionCode}</span>{v.mandatory && <span className="ml-2 text-xs text-[#F2A7A0]">{t('admin.appUpdates.required')}</span>}</p>
+                <p className="font-medium break-words">{v.versionName} <span className="text-muted font-normal">· #{v.versionCode}</span>{v.mandatory && <span className="ml-2 text-xs text-danger">{t('admin.appUpdates.required')}</span>}</p>
                 <p className="text-xs text-muted-dim mt-0.5">
                   {fmtDate(v.createdAt, false)}
                   {v.apkName ? ` · ${v.apkName} (${mb(v.apkSize)})` : ''}
@@ -109,12 +109,12 @@ export default function AppUpdates() {
                   {v.channelStatus === 'too_big' ? ` · ${t('admin.appUpdates.tooBig')}` : ''}
                 </p>
                 {v.telegramUrl && <a href={v.telegramUrl} target="_blank" rel="noreferrer" className="text-xs break-all">{v.telegramUrl}</a>}
-                {v.needsLink && <p className="text-xs text-[#F2A7A0] mt-1">{t('admin.appUpdates.needsLink')}</p>}
+                {v.needsLink && <p className="text-xs text-danger mt-1">{t('admin.appUpdates.needsLink')}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="px-3 py-2 rounded-lg text-xs border border-line-strong text-muted" aria-pressed={v.isActive} onClick={() => patch(v, { isActive: !v.isActive })}>{v.isActive ? t('admin.appUpdates.visible') : t('admin.appUpdates.hidden')}</button>
                 <button type="button" className="px-3 py-2 rounded-lg text-xs border border-line-strong text-mint" onClick={() => { setEditId(v.id); setEditUrl(v.telegramUrl); }}>{t('admin.appUpdates.edit')}</button>
-                <button type="button" className="px-3 py-2 rounded-lg text-xs border border-[#5A3A37] text-[#F2A7A0]" onClick={() => remove(v)}>{t('admin.appUpdates.remove')}</button>
+                <button type="button" className="px-3 py-2 rounded-lg text-xs border border-danger-line text-danger" onClick={() => remove(v)}>{t('admin.appUpdates.remove')}</button>
               </div>
             </div>
             {editId === v.id && (

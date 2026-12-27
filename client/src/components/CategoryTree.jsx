@@ -27,7 +27,7 @@ function Node({ node, depth, expanded, onToggle, selected, onSelectGroup, onSele
 
   return (
     <li role="treeitem" aria-expanded={hasKids ? isOpen : undefined} aria-selected={active} className="w-full">
-      <div className={`flex items-center justify-between gap-1 rounded-lg pr-1 my-0.5 ${active ? 'bg-teal-active text-white' : 'hover:bg-ink'}`} style={pad}>
+      <div className={`flex items-center justify-between gap-1 rounded-lg pr-1 my-0.5 ${active ? 'bg-teal-active text-strong' : 'hover:bg-ink'}`} style={pad}>
         <div className="flex items-center gap-1 min-w-0 flex-1">
           <button type="button" onClick={() => onToggle(node.id)} disabled={!hasKids}
             aria-label={isOpen ? t('explorer.collapse', { name }) : t('explorer.expand', { name })}
@@ -61,7 +61,7 @@ function Node({ node, depth, expanded, onToggle, selected, onSelectGroup, onSele
             return (
               <li key={c.id} role="treeitem" aria-selected={on} className="w-full">
                 <button type="button" onClick={() => onSelectCourse(c)} style={{ paddingLeft: `${Math.min((depth + 1) * 12, 60) + 28}px` }}
-                  className={`w-full flex items-center gap-2 py-1.5 pr-2 rounded-lg text-left ${on ? 'bg-teal-active text-white' : 'hover:bg-ink text-muted-soft'}`}>
+                  className={`w-full flex items-center gap-2 py-1.5 pr-2 rounded-lg text-left ${on ? 'bg-teal-active text-strong' : 'hover:bg-ink text-muted-soft'}`}>
                   <Icon name="play" size={12} className="shrink-0" />
                   <span className="truncate flex-1 text-xs">{loc(c, 'title')}
                     {c.isFree && <span className="text-[10px] text-teal-soft"> · {t('common.free')}</span>}
@@ -81,7 +81,7 @@ function Node({ node, depth, expanded, onToggle, selected, onSelectGroup, onSele
 function IconBtn({ icon, label, onClick, danger }) {
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label}
-      className={`w-7 h-8 grid place-items-center rounded-md ${danger ? 'text-[#F2A7A0] hover:bg-[#2A1B1A]' : 'text-muted hover:text-mint hover:bg-ink-panel'}`}>
+      className={`w-7 h-8 grid place-items-center rounded-md ${danger ? 'text-danger hover:bg-danger-bg' : 'text-muted hover:text-mint hover:bg-ink-panel'}`}>
       <Icon name={icon} size={14} />
     </button>
   );

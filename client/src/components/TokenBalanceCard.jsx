@@ -20,13 +20,13 @@ export default function TokenBalanceCard({ balance, className = '' }) {
       </span>
       <span className="flex flex-col leading-none shrink-0 min-w-[3.5rem]">
         {known
-          ? <span className="text-[26px] font-bold text-white tabular-nums tracking-tight">{balance.toLocaleString('en-US')}</span>
+          ? <span className="text-[26px] font-bold text-strong tabular-nums tracking-tight">{balance.toLocaleString('en-US')}</span>
           : <Sk className="h-6 w-14" />}
         <span className="text-[11px] text-teal-soft mt-1">{t('tokenCard.unit')}</span>
       </span>
       <span className="flex-1 min-w-0 flex justify-end">
         {zero ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-teal text-[#0B1312] text-[12px] font-semibold px-3 py-1.5 whitespace-nowrap">
+          <span className="inline-flex items-center gap-1 rounded-full bg-teal text-on-teal text-[12px] font-semibold px-3 py-1.5 whitespace-nowrap">
             <Icon name="plus" size={13} />{t('tokenCard.buy')}
           </span>
         ) : (

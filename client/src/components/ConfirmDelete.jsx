@@ -38,7 +38,7 @@ function ConfirmDeleteDialog({ message, action, onClose }) {
           <span className="text-muted">{t('confirmDelete.passwordLabel')}</span>
           <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} minLength={1} />
         </label>
-        {err && <p className="text-sm text-red-300" role="alert">{err}</p>}
+        {err && <p className="text-sm text-danger" role="alert">{err}</p>}
         <div className="flex justify-end gap-3">
           <button type="button" className="px-4 py-2 rounded-lg text-sm border border-line-strong text-muted" onClick={onClose} disabled={busy}>{t('confirmDelete.cancel')}</button>
           <button type="submit" className="btn-danger" disabled={busy || !password}>{busy ? '…' : t('confirmDelete.confirm')}</button>

@@ -1,11 +1,11 @@
 import { useI18n } from '../i18n/index.jsx';
 
 const TONE = {
-  pending: 'bg-[#3A3420] text-[#F2D98A]', requested: 'bg-[#3A3420] text-[#F2D98A]', open: 'bg-[#3A3420] text-[#F2D98A]', new: 'bg-[#3A3420] text-[#F2D98A]',
+  pending: 'bg-warn-bg text-warn', requested: 'bg-warn-bg text-warn', open: 'bg-warn-bg text-warn', new: 'bg-warn-bg text-warn',
   reviewing: 'bg-line text-mint',
   approved: 'bg-teal-active text-mint', paid: 'bg-teal-active text-mint', completed: 'bg-teal-active text-mint',
   planned: 'bg-teal-active text-mint', done: 'bg-teal-active text-mint', accepted: 'bg-teal-active text-mint',
-  rejected: 'bg-[#3A2220] text-[#F2A7A0]', declined: 'bg-[#3A2220] text-[#F2A7A0]',
+  rejected: 'bg-danger-pill text-danger', declined: 'bg-danger-pill text-danger',
 };
 
 export default function StatusPill({ status }) {

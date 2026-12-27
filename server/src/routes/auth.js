@@ -8,7 +8,6 @@ import { cleanDeviceId, hashDevice, hashOtp, newOtp, safeEqual, isLockedRole } f
 import { sendMail } from '../mailer.js';
 import { fail, msg } from '../i18n.js';
 import { ah } from '../lib.js';
-import { recordWebReferral } from '../telegram.js';
 import { ensureWelcome } from '../rewards.js';
 
 const router = Router();
@@ -33,7 +32,7 @@ const publicUser = (u) => ({
 });
 
 router.post('/register', limiter, ah(async (req, res) => {
-  const { name, email, phone, password, ref, refCampaign } = req.body || {};
+  const { name, email, phone, password } = req.body || {};
   if (!name?.trim() || !email?.trim() || !password || password.length < 8) return fail(req, res, 400, 'registerFields');
   if (await User.exists({ email: email.trim().toLowerCase() })) return fail(req, res, 409, 'emailTaken');
   const devId = cleanDeviceId(req.body?.deviceId);
@@ -43,8 +42,6 @@ router.post('/register', limiter, ah(async (req, res) => {
     passwordHash: await bcrypt.hash(password, 12), role: 'student', // new sign-ups are always students
     ...(config.deviceLock ? { deviceHash: hashDevice(devId), deviceBoundAt: new Date() } : {}),
   });
-  // Signed up through someone's shared web link (?ref=CODE&c=CAMPAIGN) → counts toward their milestone
-  if (ref && refCampaign) await recordWebReferral(user, ref, refCampaign).catch((e) => console.warn('referral', e.message));
   // One-time welcome gift (default 100 tokens). It is stored per account, so signing out and in again or reinstalling never repeats it.
   await ensureWelcome(user).catch((e) => console.warn('welcome gift', e.message));
   const fresh = (await User.findById(user._id).lean()) || user;
