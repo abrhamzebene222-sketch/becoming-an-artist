@@ -562,6 +562,7 @@ const artworkFields = {
 // A form that is being filled in, one per person and chat. Unfinished forms are deleted after 7 days without an answer.
 const ArtDraftSchema = new Schema({
   ...artworkFields,
+  kind: { type: String, enum: ['own', 'seller', 'order'], required: true },  // order = a commission request (never becomes an Artwork)
   owner: { type: String, required: true, unique: true },            // "<chat id>:<telegram user id>"
   chatId: { type: String, required: true },
   step: { type: String, required: true },
@@ -582,4 +583,6 @@ export const Artwork = model('Artwork', new Schema({
   postingAt: Date,
   channelMessageId: Number,
   decidedAt: Date,
+  votes: [{ _id: false, by: String, at: Date }],                   // one per Telegram user
+  wonAt: Date,                                                      // published in the app news as a weekly winner
 }, opts()));

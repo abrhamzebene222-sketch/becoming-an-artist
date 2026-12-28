@@ -5,9 +5,12 @@
 //    Approve → channel post with the seller's price + 5%. The admin is the broker: who the seller is shows only in the admin chat.
 //  • Buy Artwork (under a channel post) → opens the bot → the post is forwarded to the admin chat with the buyer's name.
 //  • Order (commission): a button under every post → one photo and/or a description → sent to the admin chat.
+//  • Votes: every seller post has a ❤️ button (channel members, one vote each, tap again to take it back).
+//    Weekly winner: the admin taps the button in the bot → most votes of the last 7 days → published to the app news.
 //  • Forms are kept in MongoDB (ArtDraft), so a server restart in the middle of a form loses nothing.
 //  • No double posting: an artwork must move "pending" → "posting" in the database before anything is sent, and only one tap can do that.
-import { ArtDraft, Artwork } from './models/index.js';
+import { ArtDraft, Artwork, NewsItem } from './models/index.js';
+import { uploadImage, destroyMedia } from './cloudinary.js';
 import { tg, send, esc, channelRef, channelUrl, botLink, BUY_TEXT } from './telegram.js';
 
 export const COMMISSION_PERCENT = 5;
@@ -65,6 +68,9 @@ const adminCaption = (a) => (a.kind === 'own'
 
 const buyButton = (cfg, a) => ({ text: '🛒 ስዕሉን ይግዙ / Buy Artwork', url: botLink(cfg, `buy_${a.id}`) });
 const orderButton = (cfg) => ({ text: '🎨 የፈለጉትን ስዕል ያሰሩ / Custom Art', url: botLink(cfg, 'order') });
+const voteButton = (a) => ({ text: `❤️ ድምጽ ይስጡ / Vote${a.votes?.length ? ` · ${a.votes.length}` : ''}`, callback_data: `vt:${a.id}` });
+/** Buttons under a channel post. Only sellers' artworks take part in the vote. */
+const postKeyboard = (cfg, a) => ({ inline_keyboard: [...(a.kind === 'seller' ? [[voteButton(a)]] : []), [buyButton(cfg, a)], [orderButton(cfg)]] });
 const decisionButtons = (a) => ({ inline_keyboard: [a.kind === 'own'
   ? [{ text: '📢 ለጥፍ / Post', callback_data: `aw:a:${a.id}` }, { text: '🗑 ሰርዝ / Discard', callback_data: `aw:r:${a.id}` }]
   : [{ text: '✅ አጽድቅ / Approve', callback_data: `aw:a:${a.id}` }, { text: '❌ አትቀበል / Reject', callback_data: `aw:r:${a.id}` }]] });
@@ -282,7 +288,7 @@ async function approve(id, chatId, cfg) {
   try {
     msg = await tg('sendPhoto', {
       chat_id: channelRef(cfg.channel), photo: a.photoFileId, caption: postCaption(a, a.finalPriceEtb), parse_mode: 'HTML',
-      reply_markup: { inline_keyboard: [[buyButton(cfg, a)], [orderButton(cfg)]] },
+      reply_markup: postKeyboard(cfg, a),
     });
   } catch (e) {
     if (!e.refused) { await askIfPosted(a, chatId); return false; }   // no clear answer: it may be posted, so never retry by itself
@@ -395,6 +401,101 @@ async function onOrderMessage(d, m, cfg) {
   return say(d.chatId, `✅ ትዕዛዝዎ ተልኳል! በቅርቡ እናነጋግርዎታለን።\nYour order was sent! We will contact you soon.${m.from.username ? '' : '\n\n👇 ምላሽ እንዲደርስዎ ከታች ያለውን ተጭነው መልእክት ይላኩልን።\nPlease also message us below, so we can reply.'}`, contactRow);
 }
 
+// ---------- Voting and the weekly winner ----------
+const WEEK_MS = 7 * 24 * 3600 * 1000;
+const weekVotes = (a) => (a.votes || []).filter((v) => Date.now() - new Date(v.at).getTime() < WEEK_MS).length;
+
+/** ❤️ under a channel post. `isMember` is the channel check from telegram.js ('yes' | 'no' | 'unknown'). */
+export async function onVote(q, cfg, isMember) {
+  const answer = (text) => tg('answerCallbackQuery', { callback_query_id: q.id, text, show_alert: true }).catch(() => {});
+  const id = String(q.data).slice(3);
+  const a = /^[0-9a-f]{24}$/.test(id) ? await Artwork.findById(id) : null;
+  if (!a || a.kind !== 'seller' || !['posted', 'posting'].includes(a.status)) return answer('ይህ ስዕል አልተገኘም። / Artwork not found.');
+  const by = String(q.from.id);
+  if (by === a.sellerTelegramId) return answer('ለራስዎ ስዕል ድምጽ መስጠት አይቻልም። / You cannot vote for your own artwork.');
+  if (await isMember(by, cfg) === 'no') return answer('ድምጽ ለመስጠት መጀመሪያ ቻናሉን ይቀላቀሉ። / Join the channel first to vote.');
+
+  // The database condition makes a double tap harmless: a person can be in the list only once
+  const added = await Artwork.updateOne({ _id: a._id, 'votes.by': { $ne: by } }, { $push: { votes: { by, at: new Date() } } });
+  if (!added.modifiedCount) await Artwork.updateOne({ _id: a._id }, { $pull: { votes: { by } } });
+  const fresh = await Artwork.findById(a._id);
+  await tg('editMessageReplyMarkup', { chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: postKeyboard(cfg, fresh) })
+    .catch((e) => console.warn('Vote count not shown:', e.message));
+  return answer(added.modifiedCount ? '❤️ ድምጽዎ ተመዝግቧል! / Your vote is in!' : 'ድምጽዎ ተነስቷል። / Your vote was removed.');
+}
+
+/** Admin chat › "Weekly winner": the top three of the last 7 days and a button to publish the first one. */
+export async function sendWinner(chatId, cfg) {
+  if (!isAdminChat(chatId, cfg)) return undefined;
+  const list = (await Artwork.find({ kind: 'seller', status: 'posted', wonAt: null }))
+    .filter((a) => weekVotes(a) > 0)
+    .sort((a, b) => weekVotes(b) - weekVotes(a) || new Date(a.decidedAt) - new Date(b.decidedAt));   // a tie: the older post
+  if (!list.length) return say(chatId, 'በዚህ ሳምንት ድምጽ ያገኘ ስዕል የለም።\nNo artwork got a vote this week.');
+  const top = list.slice(0, 3).map((a, i) => `${i + 1}. ${esc(a.title)} — ${person(a.sellerTelegramId, a.sellerName, a.sellerUsername)}: ❤️ ${weekVotes(a)}`);
+  return tg('sendPhoto', {
+    chat_id: chatId, photo: list[0].photoFileId, parse_mode: 'HTML',
+    caption: `🏆 <b>የሳምንቱ አሸናፊ / Winner of the week</b>\n\n${top.join('\n')}`,
+    reply_markup: { inline_keyboard: [[{ text: '📰 1ኛውን ዜና ላይ ለጥፍ / Publish #1 to News', callback_data: `aw:w:${list[0].id}` }]] },
+  });
+}
+
+async function downloadPhoto(fileId, cfg) {
+  const file = await tg('getFile', { file_id: fileId });
+  const res = await fetch(`https://api.telegram.org/file/bot${cfg.token}/${file.file_path}`);
+  if (!res.ok) throw new Error(`Photo download failed (HTTP ${res.status})`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+/** Publish the winner to the app news. Only the first name is shown: buyers reach the admin, not the artist. */
+async function publishWinner(id, chatId, cfg) {
+  // Claimed first, so two taps cannot make two news items
+  const a = await Artwork.findOneAndUpdate({ _id: id, status: 'posted', wonAt: null }, { wonAt: new Date() }, { new: true });
+  if (!a) { await alreadyDone(chatId); return false; }
+  const first = String(a.sellerName || '').split(' ')[0];
+  const name = first && !CONTACT_IN_TEXT.test(first) ? first : '';
+  const base = channelUrl(cfg);
+  const url = base && a.channelMessageId ? `${base}/${a.channelMessageId}` : '';
+  let image;
+  try {
+    image = await uploadImage(await downloadPhoto(a.photoFileId, cfg), { folder: 'news' });
+    await NewsItem.create({
+      title: `🏆 Artwork of the week: ${a.title}`,
+      titleAm: `🏆 የሳምንቱ ምርጥ ስዕል፦ ${a.title}`,
+      summary: `${name ? `${name}'s work` : 'This work'} got the most votes on our Telegram channel this week.`,
+      summaryAm: `${name ? `የ${name} ስራ` : 'ይህ ስራ'} በዚህ ሳምንት በቴሌግራም ቻናላችን ላይ ብዙ ድምጽ አግኝቷል። እንኳን ደስ አለዎት!`,
+      body: `${a.medium} · ${a.size}\n\n${a.description}`,
+      bodyAm: `${a.medium} · ${a.size}\n\n${a.description}`,
+      image,
+      ...(url ? { linkKind: 'url', linkUrl: url } : { linkKind: 'none' }),
+    });
+  } catch (e) {
+    await Artwork.updateOne({ _id: a._id }, { $unset: { wonAt: 1 } });
+    if (image) await destroyMedia(image);
+    console.warn('Winner not published:', e.message);
+    await say(chatId, `⚠️ ዜና ላይ መለጠፍ አልተቻለም፤ እንደገና ይሞክሩ።\nCould not publish to News. Please try again.\n(${e.message})`);
+    return false;
+  }
+  const note = await tellSeller(a, `🏆 እንኳን ደስ አለዎት! ስዕልዎ "${a.title}" የሳምንቱ አሸናፊ ሆኖ በመተግበሪያው ዜና ላይ ተለጥፏል።\nCongratulations! "${a.title}" won this week and is in the app news.`);
+  await say(chatId, `✅ ዜና ላይ ተለጥፏል / Published to News: ${a.title}${note}`);
+  return true;
+}
+
+/** Admin chat: give the posts made earlier the current buttons (vote, buy, order). */
+export async function refreshPosts(chatId, cfg) {
+  if (!isAdminChat(chatId, cfg)) return undefined;
+  const list = await Artwork.find({ status: 'posted' });
+  let done = 0;
+  let failed = 0;
+  for (const a of list.filter((x) => x.channelMessageId)) {
+    try {
+      await tg('editMessageReplyMarkup', { chat_id: channelRef(cfg.channel), message_id: a.channelMessageId, reply_markup: postKeyboard(cfg, a) });
+      done += 1;
+    } catch (e) { if (/not modified/i.test(e.message)) done += 1; else failed += 1; }
+    await new Promise((r) => { setTimeout(r, 100); });
+  }
+  return say(chatId, `🔄 የተዘመኑ ፖስቶች / Posts updated: ${done}${failed ? `\n⚠️ ያልተዘመኑ / Not updated: ${failed}` : ''}`);
+}
+
 // ---------- Buttons ----------
 export const isArtButton = (data) => /^(ar|aw):/.test(data);
 
@@ -409,6 +510,7 @@ export async function onArtButton(q, cfg) {
     let done = false;
     if (action === 'a') done = await approve(id, chatId, cfg);
     if (action === 'r') done = await reject(id, chatId);
+    if (action === 'w') done = await publishWinner(id, chatId, cfg);
     if (action === 'y') {
       const a = await Artwork.findOneAndUpdate({ _id: id, status: 'posting' }, { status: 'posted', decidedAt: new Date() }, { new: true });
       if (a) await finishPost(a, chatId, cfg); else await alreadyDone(chatId);

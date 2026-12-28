@@ -19,7 +19,7 @@ import {
 import { getSetting, setSetting } from './lib.js';
 import { encrypt, decrypt } from './secret.js';
 import { notifyUser, notifyAdmins } from './notify.js';
-import { startForm, cancelForm, onFormMessage, isArtButton, onArtButton, sendPending, requestPurchase, startOrder } from './artwork.js';
+import { startForm, cancelForm, onFormMessage, isArtButton, onArtButton, sendPending, requestPurchase, startOrder, onVote, sendWinner, refreshPosts } from './artwork.js';
 
 const API = 'https://api.telegram.org';
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -364,6 +364,8 @@ function menuKeyboard(cfg, chatId) {
     ...(isAdminChatId(chatId, cfg) ? [
       [{ text: '➕ የራሴን ስዕል ለጥፍ / Post my artwork', callback_data: 'own' }],
       [{ text: '🕓 የሚጠብቁ ስዕሎች / Pending artworks', callback_data: 'pending' }],
+      [{ text: '🏆 የሳምንቱ አሸናፊ / Weekly winner', callback_data: 'winner' }],
+      [{ text: '🔄 የድሮ ፖስቶችን አዘምን / Update old posts', callback_data: 'refresh' }],
     ] : []),
     [{ text: BUTTON.shareApp, callback_data: 'share_apk' }],
     [{ text: BUTTON.shareChannel, callback_data: 'share_ch' }],
@@ -562,6 +564,7 @@ const sendBuy = (chatId, cfg) => (cfg.contact
 async function onCallback(q, cfg) {
   const data = String(q.data || '');
   const chatId = q.message?.chat?.id;
+  if (data.startsWith('vt:') && chatId) return onVote(q, cfg, channelMembership);   // answers with its own pop-up
   if (q.id) await tg('answerCallbackQuery', { callback_query_id: q.id }).catch(() => {});
   if (!chatId) return;
 
@@ -579,6 +582,8 @@ async function onCallback(q, cfg) {
   if (data === 'order') return startOrder(chatId, q.from, cfg);
   if (data === 'own') return startForm('own', chatId, q.from, cfg);       // admin chat only (checked inside)
   if (data === 'pending') return sendPending(chatId, cfg);                // admin chat only (checked inside)
+  if (data === 'winner') return sendWinner(chatId, cfg);                  // admin chat only (checked inside)
+  if (data === 'refresh') return refreshPosts(chatId, cfg);              // admin chat only (checked inside)
   if (data === 'buy') return sendBuy(chatId, cfg);
   if (data === 'joined') return onJoined(chatId, q.from, cfg);
   if (data === 'get_apk') return sendAppFile(chatId, cfg.apkFileId);
