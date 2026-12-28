@@ -19,7 +19,7 @@ import {
 import { getSetting, setSetting } from './lib.js';
 import { encrypt, decrypt } from './secret.js';
 import { notifyUser, notifyAdmins } from './notify.js';
-import { startForm, cancelForm, onFormMessage, isArtButton, onArtButton, sendPending } from './artwork.js';
+import { startForm, cancelForm, onFormMessage, isArtButton, onArtButton, sendPending, requestPurchase } from './artwork.js';
 
 const API = 'https://api.telegram.org';
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -192,9 +192,9 @@ export const referralBotLink = (cfg, user, campaign) => botLink(cfg, `r_${user.r
 /** Same as referralBotLink, but for channel sharing: it counts only after the friend has joined the channel. '' without a public channel. */
 export const referralChannelLink = (cfg, user, campaign) => (channelUrl(cfg) ? botLink(cfg, `c_${user.referralCode}_${campaign.code}`) : '');
 
-const BUY_TEXT = 'ስዕል መግዛት ፈልጋለሁ';
-/** Opens the owner's Telegram chat with the message already typed (+ the artwork title when it comes from an artwork post). */
-export const buyLink = (cfg, title) => `https://t.me/${cfg.contact}?text=${encodeURIComponent(title ? `${BUY_TEXT}: ${title}` : BUY_TEXT)}`;
+export const BUY_TEXT = 'ይሄን ስዕል መግዛት ፈልጋለሁ';
+/** General "Buy" button (menu / app): opens the owner's Telegram chat with the message already typed. Posts use requestPurchase. */
+export const buyLink = (cfg) => `https://t.me/${cfg.contact}?text=${encodeURIComponent('ስዕል መግዛት ፈልጋለሁ')}`;
 /** Buy / Sell links for the app and the channel menu. Until the owner's username is saved, "Buy" opens the bot, which explains it. */
 export const artLinks = (cfg) => ({
   buyUrl: cfg.contact ? buyLink(cfg) : (cfg.username ? botLink(cfg, 'buy') : ''),
@@ -528,6 +528,7 @@ async function onStart(m, payload, cfg) {
     await send(chatId, `✅ ${esc('መለያዎ ተገናኝቷል / Your account is linked')}, ${esc(user.name)}!`);
     return sendMenu(chatId, cfg, user);
   }
+  if (payload.startsWith('buy_')) return requestPurchase(payload.slice(4), chatId, from, cfg);   // "Buy Artwork" under a post
   if (START_ACTIONS.includes(payload)) {   // opened from a button under the channel post → run that action right away
     return onCallback({ data: payload, message: { chat: { id: chatId } }, from }, cfg);
   }

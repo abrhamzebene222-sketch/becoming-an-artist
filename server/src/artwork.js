@@ -1,12 +1,13 @@
 // Artwork in the Telegram bot: the admin's own posts and the "Sell Artwork" form.
 //
 //  • Own artwork (admin chat only): photo → title → size → medium → price → description → preview → channel post. No commission.
-//  • Seller: the same questions + phone / Telegram username → the form goes to the admin chat with [Approve] [Reject].
-//    Approve → channel post with the seller's price + 5%. The seller's contact is only ever shown in the admin chat.
+//  • Seller: the same questions, NO phone / username → the form goes to the admin chat with [Approve] [Reject].
+//    Approve → channel post with the seller's price + 5%. The admin is the broker: who the seller is shows only in the admin chat.
+//  • Buy Artwork (under a channel post) → opens the bot → the post is forwarded to the admin chat with the buyer's name.
 //  • Forms are kept in MongoDB (ArtDraft), so a server restart in the middle of a form loses nothing.
 //  • No double posting: an artwork must move "pending" → "posting" in the database before anything is sent, and only one tap can do that.
 import { ArtDraft, Artwork } from './models/index.js';
-import { tg, send, esc, channelRef, channelUrl, buyLink } from './telegram.js';
+import { tg, send, esc, channelRef, channelUrl, botLink, BUY_TEXT } from './telegram.js';
 
 export const COMMISSION_PERCENT = 5;
 /** Seller price + commission, rounded to cents (whole cents are used, so 0.1 + 0.2 style errors cannot appear). */
@@ -15,9 +16,9 @@ export const money = (n) => `${Number(n || 0).toLocaleString('en-US', { maximumF
 
 const STEPS = {
   own: ['photo', 'title', 'size', 'medium', 'price', 'description', 'review'],
-  seller: ['photo', 'title', 'size', 'medium', 'price', 'description', 'contact', 'review'],
+  seller: ['photo', 'title', 'size', 'medium', 'price', 'description', 'review'],
 };
-const FIELD = { photo: 'photoFileId', title: 'title', size: 'size', medium: 'medium', price: 'priceEtb', description: 'description', contact: 'sellerContact' };
+const FIELD = { photo: 'photoFileId', title: 'title', size: 'size', medium: 'medium', price: 'priceEtb', description: 'description' };
 // Together these stay below Telegram's 1024-character limit for a photo caption
 const MAX = { title: 80, size: 50, mediumOther: 40, description: 500 };
 const MAX_PRICE = 100_000_000;
@@ -32,7 +33,6 @@ const QUESTION = {
   mediumOther: '🎨 የተሳለበትን ቁሳቁስ ይጻፉ (ለምሳሌ የውሃ ቀለም)።\nType the medium (e.g. watercolor).',
   price: '💰 ዋጋው በብር ስንት ነው? ቁጥር ብቻ ይጻፉ።\nWhat is the price in ETB? Type a number only.',
   description: '📝 ስለ ስዕሉ አጭር መግለጫ ይጻፉ።\nWrite a short description of the artwork.',
-  contact: '☎️ ስልክ ቁጥርዎን ወይም የቴሌግራም ስምዎን (@username) ይጻፉ። ለአስተዳዳሪው ብቻ ይታያል።\nType your phone number or Telegram username (@username). Only the admin sees it.',
 };
 const COMMISSION_NOTE = `ℹ️ በዋጋዎ ላይ ${COMMISSION_PERCENT}% ኮሚሽን ይጨመራል።\n${COMMISSION_PERCENT}% commission will be added to your price.`;
 
@@ -50,14 +50,17 @@ export const postCaption = (a, price) => `${details(a)}💰 ዋጋ / Price: <b>$
 const sellerPrices = (a) => `💵 የሻጩ ዋጋ / Seller price: <b>${money(a.priceEtb)}</b>\n`
   + `💰 ከ${COMMISSION_PERCENT}% ጋር / Price +${COMMISSION_PERCENT}%: <b>${money(withCommission(a.priceEtb))}</b>\n`;
 
+/** A tappable name (admin chat only). */
+const person = (id, name, username) => `<a href="tg://user?id=${esc(id)}">${esc(name || id)}</a>${username ? ` (@${esc(username)})` : ''}`;
+const fullName = (from) => oneLine([from.first_name, from.last_name].filter(Boolean).join(' ')).slice(0, 64);
+
 const adminCaption = (a) => (a.kind === 'own'
   ? postCaption(a, a.finalPriceEtb)
   : `📥 <b>የሽያጭ ጥያቄ / Artwork for sale</b>\n${details(a)}${sellerPrices(a)}`
-    + `☎️ ${esc(a.sellerContact)}\n`
-    + `👤 <a href="tg://user?id=${esc(a.sellerTelegramId)}">${esc(a.sellerName || a.sellerTelegramId)}</a>${a.sellerUsername ? ` (@${esc(a.sellerUsername)})` : ''}\n\n`
+    + `👤 ${person(a.sellerTelegramId, a.sellerName, a.sellerUsername)}\n\n`
     + esc(a.description));
 
-const buyButton = (cfg, a) => ({ text: '🛒 ስዕሉን ይግዙ / Buy Artwork', url: buyLink(cfg, a.title) });
+const buyButton = (cfg, a) => ({ text: '🛒 ስዕሉን ይግዙ / Buy Artwork', url: botLink(cfg, `buy_${a.id}`) });
 const decisionButtons = (a) => ({ inline_keyboard: [a.kind === 'own'
   ? [{ text: '📢 ለጥፍ / Post', callback_data: `aw:a:${a.id}` }, { text: '🗑 ሰርዝ / Discard', callback_data: `aw:r:${a.id}` }]
   : [{ text: '✅ አጽድቅ / Approve', callback_data: `aw:a:${a.id}` }, { text: '❌ አትቀበል / Reject', callback_data: `aw:r:${a.id}` }]] });
@@ -100,7 +103,6 @@ async function ask(d, from, cfg, problem) {
       { text: 'ሌላ / Other', callback_data: `ar:m:${d.id}:other` },
     ]);
   }
-  if (d.step === 'contact' && from?.username) rows.unshift([{ text: `@${from.username}`, callback_data: `ar:u:${d.id}` }]);
   // After "Back": the answer given before can be kept with one tap
   if (d[FIELD[d.step]] != null) rows.unshift([{ text: '➡️ ያለውን አቆይ / Keep current', callback_data: `ar:k:${d.id}:${d.step}` }]);
   const text = [problem && `⚠️ ${problem}`, QUESTION[d.step], d.step === 'price' && d.kind === 'seller' && COMMISSION_NOTE].filter(Boolean).join('\n\n');
@@ -117,7 +119,7 @@ async function sendReview(d, cfg) {
   await say(d.chatId, '👀 ቅድመ እይታ / Preview:');
   return tg('sendPhoto', {
     chat_id: d.chatId, photo: d.photoFileId, parse_mode: 'HTML', reply_markup: { inline_keyboard: rows },
-    caption: own ? postCaption(d, d.priceEtb) : `${details(d)}${sellerPrices(d)}☎️ ${esc(d.sellerContact)}\n\n${esc(d.description)}`,
+    caption: own ? postCaption(d, d.priceEtb) : `${details(d)}${sellerPrices(d)}\n${esc(d.description)}`,
   });
 }
 
@@ -129,8 +131,6 @@ async function advance(d, set, step, from, cfg) {
 
 // ---------- Checking the answers ----------
 const oneLine = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-const PHONE = /^\+?\d{9,15}$/;
-const USERNAME = /^@?[A-Za-z][A-Za-z0-9_]{4,31}$/;
 // Anything that looks like a way to reach the seller must not end up in the public post
 const CONTACT_IN_TEXT = /(?:\+?251|\b0)[\s().-]*[79](?:[\s().-]*\d){8}|\b[79]\d{8}\b|\+\d(?:[\s().-]*\d){8,}|@[A-Za-z0-9_]{3,}|https?:\/\/|\b(?:www|t|telegram)\.[a-z]+|\b[a-z0-9-]+\.(?:com|net|org|et|me|io)\b/i;
 
@@ -141,19 +141,13 @@ export function parsePrice(text) {
   return n > 0 && n <= MAX_PRICE ? n : null;
 }
 
-function parseContact(text) {
-  const raw = String(text || '').trim();
-  const phone = raw.replace(/[\s().-]/g, '');
-  if (PHONE.test(phone)) return phone;
-  const name = raw.replace(/^https?:\/\/t\.me\//i, '');
-  return USERNAME.test(name) ? `@${name.replace(/^@/, '')}` : null;
-}
-
 /** A message from someone who is filling in a form. Returns false when there is no form (the bot then answers as usual). */
 export async function onFormMessage(m, cfg) {
   const d = await ArtDraft.findOne({ owner: ownerOf(m.chat.id, m.from) });
   if (!d) return false;
   const again = (problem) => ask(d, m.from, cfg, problem);
+
+  if (d.step === 'contact') { await advance(d, {}, 'review', m.from, cfg); return true; }   // a form started before the contact question was removed
 
   if (d.step === 'photo') {
     if (!m.photo?.length) {
@@ -171,17 +165,13 @@ export async function onFormMessage(m, cfg) {
     return true;
   }
 
-  const text = d.step === 'contact' && m.contact ? m.contact.phone_number : m.text;
+  const { text } = m;
   if (!text) { await again('እባክዎ በጽሑፍ ይመልሱ።\nPlease answer with text.'); return true; }
 
   if (d.step === 'price') {
     const price = parsePrice(text);
     if (!price) { await again('ትክክለኛ ዋጋ ይጻፉ፣ ለምሳሌ 5000።\nType a valid price, for example 5000.'); return true; }
     await advance(d, { priceEtb: price }, nextStep(d), m.from, cfg);
-    return true;
-  }
-  if (d.step === 'contact') {
-    await saveContact(d, parseContact(text), m.from, cfg);
     return true;
   }
 
@@ -194,22 +184,11 @@ export async function onFormMessage(m, cfg) {
     return true;
   }
   if (d.kind === 'seller' && CONTACT_IN_TEXT.test(value)) {
-    await again('እዚህ ስልክ፣ @username ወይም ሊንክ አይጻፉ፤ ይህ ለሁሉም ይታያል። አድራሻዎን በኋላ እንጠይቃለን።\nDo not write a phone number, @username or link here, because it is public. We ask for your contact later.');
+    await again('እዚህ ስልክ፣ @username ወይም ሊንክ አይጻፉ፤ ይህ ለሁሉም ይታያል። ገዢዎች የሚያነጋግሩት አስተዳዳሪውን ብቻ ነው።\nDo not write a phone number, @username or link here, because it is public. Buyers talk to the admin only.');
     return true;
   }
   await advance(d, { [typed === 'mediumOther' ? 'medium' : typed]: value }, nextStep(d), m.from, cfg);
   return true;
-}
-
-async function saveContact(d, contact, from, cfg) {
-  if (!contact) {
-    return ask(d, from, cfg, 'ትክክለኛ ስልክ ቁጥር (ለምሳሌ 0911223344) ወይም @username ይጻፉ።\nType a valid phone number (e.g. 0911223344) or @username.');
-  }
-  const bare = contact.replace(/^@/, '').toLowerCase();
-  if ([d.title, d.size, d.medium, d.description].some((v) => String(v || '').toLowerCase().includes(bare))) {
-    return ask(d, from, cfg, 'አድራሻዎ በርዕሱ ወይም በመግለጫው ውስጥ ተጽፏል። "ተመለስ" ብለው ያስወግዱት።\nYour contact is written in the title or description. Tap "Back" and remove it.');
-  }
-  return advance(d, { sellerContact: contact }, nextStep(d), from, cfg);
 }
 
 // ---------- Submit ----------
@@ -221,10 +200,10 @@ async function submit(d, from, cfg) {
     art = await Artwork.create({
       _id: d._id,   // same id as the form → a second tap cannot create a second artwork
       kind: d.kind, photoFileId: d.photoFileId, title: d.title, size: d.size, medium: d.medium, priceEtb: d.priceEtb,
-      description: d.description, sellerContact: own ? undefined : d.sellerContact,
+      description: d.description,
       finalPriceEtb: own ? d.priceEtb : withCommission(d.priceEtb),
       chatId: d.chatId, sellerTelegramId: String(from.id), sellerUsername: from.username || '',
-      sellerName: oneLine([from.first_name, from.last_name].filter(Boolean).join(' ')).slice(0, 64),
+      sellerName: fullName(from),
     });
   } catch (e) { if (e.code === 11000) return undefined; throw e; }
   await ArtDraft.deleteOne({ _id: d._id });
@@ -320,6 +299,57 @@ async function reject(id, chatId) {
   return true;
 }
 
+// ---------- Buying ----------
+const REPEAT_MS = 10 * 60_000;
+const recentRequests = new Map();   // "artworkId:buyerId" → time, so tapping again does not flood the admin chat
+
+/** The picture with all its details: the channel post itself, or a copy of it when it cannot be forwarded. */
+async function forwardToAdmin(a, cfg) {
+  if (a.channelMessageId) {
+    try {
+      return await tg('forwardMessage', { chat_id: cfg.adminChatId, from_chat_id: channelRef(cfg.channel), message_id: a.channelMessageId });
+    } catch (e) { console.warn('Channel post not forwarded, sending a copy:', e.message); }
+  }
+  return tg('sendPhoto', { chat_id: cfg.adminChatId, photo: a.photoFileId, caption: postCaption(a, a.finalPriceEtb), parse_mode: 'HTML' });
+}
+
+/** Someone tapped "Buy Artwork" under a post: tell the admin (the broker) and confirm to the buyer. */
+export async function requestPurchase(artId, chatId, from, cfg) {
+  const a = /^[0-9a-f]{24}$/.test(artId) ? await Artwork.findById(artId) : null;
+  if (!a || !['posted', 'posting'].includes(a.status)) {
+    return say(chatId, 'ይህ ስዕል አልተገኘም።\nThis artwork was not found.');
+  }
+  const base = channelUrl(cfg);
+  const url = base && a.channelMessageId ? `${base}/${a.channelMessageId}` : '';
+  const contactRow = cfg.contact
+    ? { reply_markup: { inline_keyboard: [[{ text: '💬 ያነጋግሩን / Message us', url: `https://t.me/${cfg.contact}?text=${encodeURIComponent(`${BUY_TEXT}: ${a.title}${url ? `\n${url}` : ''}`)}` }]] } }
+    : {};
+
+  const key = `${a.id}:${from.id}`;
+  if (Date.now() - (recentRequests.get(key) || 0) < REPEAT_MS) {
+    return say(chatId, `✅ ጥያቄዎ ቀድሞ ደርሶናል።\nWe already have your request.\n\n🖼 ${a.title}`, contactRow);
+  }
+  recentRequests.set(key, Date.now());
+  try {
+    const post = await forwardToAdmin(a, cfg);
+    const seller = a.kind === 'seller'
+      ? `\n\n🔒 ሻጭ / Seller: ${person(a.sellerTelegramId, a.sellerName, a.sellerUsername)}\n${sellerPrices(a)}`
+      : '';
+    await send(cfg.adminChatId,
+      `🛒 <b>${esc(BUY_TEXT)}</b>\nI want to buy this artwork: ${esc(a.title)}\n\n`
+      + `👤 ገዢ / Buyer: ${person(from.id, fullName(from), from.username)}${seller}`,
+      { reply_to_message_id: post.message_id, allow_sending_without_reply: true });
+  } catch (e) {
+    recentRequests.delete(key);
+    console.warn('Purchase request not delivered to the admin chat:', e.message);
+    return say(chatId, `⚠️ ጥያቄውን መላክ አልተቻለም፤ እባክዎ ቆይተው እንደገና ይሞክሩ።\nCould not send your request. Please try again later.`, contactRow);
+  }
+  return say(chatId,
+    `✅ ጥያቄዎ ተልኳል! በቅርቡ እናነጋግርዎታለን።\nYour request was sent! We will contact you soon.\n\n🖼 ${a.title}`
+    + (cfg.contact && !from.username ? '\n\n👇 ምላሽ እንዲደርስዎ ከታች ያለውን ተጭነው መልእክት ይላኩልን።\nPlease also send us a message with the button below, so we can reply.' : ''),
+    contactRow);
+}
+
 // ---------- Buttons ----------
 export const isArtButton = (data) => /^(ar|aw):/.test(data);
 
@@ -356,12 +386,11 @@ export async function onArtButton(q, cfg) {
     return say(chatId, '✖️ ተሰርዟል።\nCancelled.');
   }
   if (action === 'b' && arg === d.step && prevStep(d)) return advance(d, {}, prevStep(d), q.from, cfg);
-  if (action === 'k' && arg === 'contact' && d.step === 'contact') return saveContact(d, d.sellerContact, q.from, cfg);
+  if (d.step === 'contact') return advance(d, {}, 'review', q.from, cfg);   // a form started before the contact question was removed
   if (action === 'k' && arg === d.step && d[FIELD[d.step]] != null) return advance(d, {}, nextStep(d), q.from, cfg);
   if (action === 'm' && d.step === 'medium') {
     return arg === 'other' ? advance(d, {}, 'mediumOther', q.from, cfg) : MEDIUMS[arg] && advance(d, { medium: MEDIUMS[arg] }, nextStep(d), q.from, cfg);
   }
-  if (action === 'u' && d.step === 'contact') return saveContact(d, parseContact(q.from.username), q.from, cfg);
   if (action === 'ok' && d.step === 'review') {
     await submit(d, q.from, cfg);
     if (!(await ArtDraft.exists({ _id: d._id }))) await hideButtons();   // sent → the preview cannot be sent again
