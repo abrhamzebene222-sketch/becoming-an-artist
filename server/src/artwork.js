@@ -4,6 +4,7 @@
 //  • Seller: the same questions, NO phone / username → the form goes to the admin chat with [Approve] [Reject].
 //    Approve → channel post with the seller's price + 5%. The admin is the broker: who the seller is shows only in the admin chat.
 //  • Buy Artwork (under a channel post) → opens the bot → the post is forwarded to the admin chat with the buyer's name.
+//  • Order (commission): a button under every post → one photo and/or a description → sent to the admin chat.
 //  • Forms are kept in MongoDB (ArtDraft), so a server restart in the middle of a form loses nothing.
 //  • No double posting: an artwork must move "pending" → "posting" in the database before anything is sent, and only one tap can do that.
 import { ArtDraft, Artwork } from './models/index.js';
@@ -17,6 +18,7 @@ export const money = (n) => `${Number(n || 0).toLocaleString('en-US', { maximumF
 const STEPS = {
   own: ['photo', 'title', 'size', 'medium', 'price', 'description', 'review'],
   seller: ['photo', 'title', 'size', 'medium', 'price', 'description', 'review'],
+  order: ['request'],
 };
 const FIELD = { photo: 'photoFileId', title: 'title', size: 'size', medium: 'medium', price: 'priceEtb', description: 'description' };
 // Together these stay below Telegram's 1024-character limit for a photo caption
@@ -44,8 +46,9 @@ const say = (chatId, text, extra) => send(chatId, esc(text), extra);
 const details = (a) => `🖼 <b>${esc(a.title)}</b>\n`
   + `📐 መጠን / Size: ${esc(a.size)}\n`
   + `🎨 የተሳለበት / Medium: ${esc(a.medium)}\n`;
+const ORDER_HINT = '✍️ ከፎቶዎ ወይም ከሃሳብዎ፣ የሚፈልጉትን ማንኛውንም ስዕል ማሰራት ይችላሉ።';
 /** The public post. It must never contain anything about the seller. */
-export const postCaption = (a, price) => `${details(a)}💰 ዋጋ / Price: <b>${money(price)}</b>\n\n${esc(a.description)}`;
+export const postCaption = (a, price) => `${details(a)}💰 ዋጋ / Price: <b>${money(price)}</b>\n\n${esc(a.description)}\n\n${ORDER_HINT}`;
 
 const sellerPrices = (a) => `💵 የሻጩ ዋጋ / Seller price: <b>${money(a.priceEtb)}</b>\n`
   + `💰 ከ${COMMISSION_PERCENT}% ጋር / Price +${COMMISSION_PERCENT}%: <b>${money(withCommission(a.priceEtb))}</b>\n`;
@@ -61,6 +64,7 @@ const adminCaption = (a) => (a.kind === 'own'
     + esc(a.description));
 
 const buyButton = (cfg, a) => ({ text: '🛒 ስዕሉን ይግዙ / Buy Artwork', url: botLink(cfg, `buy_${a.id}`) });
+const orderButton = (cfg) => ({ text: '🎨 የፈለጉትን ስዕል ያሰሩ / Custom Art', url: botLink(cfg, 'order') });
 const decisionButtons = (a) => ({ inline_keyboard: [a.kind === 'own'
   ? [{ text: '📢 ለጥፍ / Post', callback_data: `aw:a:${a.id}` }, { text: '🗑 ሰርዝ / Discard', callback_data: `aw:r:${a.id}` }]
   : [{ text: '✅ አጽድቅ / Approve', callback_data: `aw:a:${a.id}` }, { text: '❌ አትቀበል / Reject', callback_data: `aw:r:${a.id}` }]] });
@@ -148,6 +152,8 @@ export async function onFormMessage(m, cfg) {
   const again = (problem) => ask(d, m.from, cfg, problem);
 
   if (d.step === 'contact') { await advance(d, {}, 'review', m.from, cfg); return true; }   // a form started before the contact question was removed
+
+  if (d.kind === 'order') { await onOrderMessage(d, m, cfg); return true; }
 
   if (d.step === 'photo') {
     if (!m.photo?.length) {
@@ -276,7 +282,7 @@ async function approve(id, chatId, cfg) {
   try {
     msg = await tg('sendPhoto', {
       chat_id: channelRef(cfg.channel), photo: a.photoFileId, caption: postCaption(a, a.finalPriceEtb), parse_mode: 'HTML',
-      reply_markup: { inline_keyboard: [[buyButton(cfg, a)]] },
+      reply_markup: { inline_keyboard: [[buyButton(cfg, a)], [orderButton(cfg)]] },
     });
   } catch (e) {
     if (!e.refused) { await askIfPosted(a, chatId); return false; }   // no clear answer: it may be posted, so never retry by itself
@@ -348,6 +354,45 @@ export async function requestPurchase(artId, chatId, from, cfg) {
     `✅ ጥያቄዎ ተልኳል! በቅርቡ እናነጋግርዎታለን።\nYour request was sent! We will contact you soon.\n\n🖼 ${a.title}`
     + (cfg.contact && !from.username ? '\n\n👇 ምላሽ እንዲደርስዎ ከታች ያለውን ተጭነው መልእክት ይላኩልን።\nPlease also send us a message with the button below, so we can reply.' : ''),
     contactRow);
+}
+
+// ---------- Ordering a painting (commission) ----------
+const MAX_ORDER = 700;   // with the header it stays below Telegram's 1024-character caption limit
+const ORDER_QUESTION = '🎨 ምን እንዲሳልልዎ ይፈልጋሉ?\nለምሳሌ ከፎቶ የሚሳል የራስዎ ወይም የቤተሰብዎ ምስል፣ የግድግዳ ስዕል ወይም ሌላ ማንኛውም ሃሳብ።\nፎቶ ይላኩ ወይም በጽሑፍ ይግለጹ (መጠን፣ የቀለም አይነት፣ መቼ እንደሚፈልጉ)።\n\nWhat would you like painted? Send a photo or describe it (size, medium, when you need it).';
+const cancelRow = (d) => ({ reply_markup: { inline_keyboard: [[{ text: '✖️ ሰርዝ / Cancel', callback_data: `ar:x:${d.id}` }]] } });
+
+export async function startOrder(chatId, from, cfg) {
+  if (!cfg.adminChatId) return say(chatId, 'ማዘዣው ገና አልተዘጋጀም። እባክዎ ቆይተው ይሞክሩ።\nOrdering is not set up yet. Please try again later.');
+  const owner = ownerOf(chatId, from);
+  await ArtDraft.deleteOne({ owner });
+  const d = await ArtDraft.create({ owner, kind: 'order', chatId: String(chatId), step: 'request' });
+  return say(chatId, ORDER_QUESTION, cancelRow(d));
+}
+
+/** The customer's answer: a photo, a text, or a photo with a caption. A photo alone waits for the description. */
+async function onOrderMessage(d, m, cfg) {
+  const photo = m.photo?.at(-1).file_id;
+  const text = String((photo ? m.caption : m.text) || '').trim();
+  if (!photo && !text) return say(d.chatId, 'እባክዎ ፎቶ (እንደ ፋይል ሳይሆን) ወይም ጽሑፍ ይላኩ።\nPlease send a photo (not as a file) or text.', cancelRow(d));
+  if (text.length > MAX_ORDER) return say(d.chatId, `በጣም ረጅም ነው (ከ${MAX_ORDER} ፊደል አይብለጥ)።\nToo long (at most ${MAX_ORDER} characters).`, cancelRow(d));
+  if (photo && !text) {
+    await ArtDraft.findOneAndUpdate({ _id: d._id }, { $set: { photoFileId: photo, mediaGroupId: m.media_group_id || '' } });
+    return say(d.chatId, '📝 ፎቶው ደርሶናል። አሁን ስለሚፈልጉት ስዕል ይጻፉ (መጠን፣ የቀለም አይነት፣ መቼ)።\nGot the photo. Now describe what you want (size, medium, when).', cancelRow(d));
+  }
+  const picture = photo || d.photoFileId;
+  const order = `🖌 <b>ስዕል ማሰራት ፈልጋለሁ</b>\nI want to order a painting\n\n👤 ${person(m.from.id, fullName(m.from), m.from.username)}\n\n${esc(text)}`;
+  try {
+    if (picture) await tg('sendPhoto', { chat_id: cfg.adminChatId, photo: picture, caption: order, parse_mode: 'HTML' });
+    else await send(cfg.adminChatId, order);
+  } catch (e) {
+    console.warn('Order not delivered to the admin chat:', e.message);
+    return say(d.chatId, '⚠️ ትዕዛዙን መላክ አልተቻለም፤ እባክዎ ቆይተው መልእክቱን እንደገና ይላኩ።\nCould not send your order. Please send your message again later.', cancelRow(d));
+  }
+  await ArtDraft.deleteOne({ _id: d._id });
+  const contactRow = cfg.contact
+    ? { reply_markup: { inline_keyboard: [[{ text: '💬 ያነጋግሩን / Message us', url: `https://t.me/${cfg.contact}?text=${encodeURIComponent('ስዕል ማሰራት ፈልጋለሁ')}` }]] } }
+    : {};
+  return say(d.chatId, `✅ ትዕዛዝዎ ተልኳል! በቅርቡ እናነጋግርዎታለን።\nYour order was sent! We will contact you soon.${m.from.username ? '' : '\n\n👇 ምላሽ እንዲደርስዎ ከታች ያለውን ተጭነው መልእክት ይላኩልን።\nPlease also message us below, so we can reply.'}`, contactRow);
 }
 
 // ---------- Buttons ----------

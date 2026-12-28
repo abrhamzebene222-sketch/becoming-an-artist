@@ -19,7 +19,7 @@ import {
 import { getSetting, setSetting } from './lib.js';
 import { encrypt, decrypt } from './secret.js';
 import { notifyUser, notifyAdmins } from './notify.js';
-import { startForm, cancelForm, onFormMessage, isArtButton, onArtButton, sendPending, requestPurchase } from './artwork.js';
+import { startForm, cancelForm, onFormMessage, isArtButton, onArtButton, sendPending, requestPurchase, startOrder } from './artwork.js';
 
 const API = 'https://api.telegram.org';
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -150,6 +150,7 @@ export async function configureBot({ token, channel, contact, origin }) {
       { command: 'progress', description: 'My shares & rewards / የኔ ሂደት' },
       { command: 'buy', description: 'Buy Artwork / ስዕል ይግዙ' },
       { command: 'sell', description: 'Sell Artwork / ስዕል ይሽጡ' },
+      { command: 'order', description: 'Order a Painting / ስዕል ይዘዙ' },
       { command: 'cancel', description: 'Cancel the form / ቅጹን ሰርዝ' },
     ],
   }, useToken).catch(() => {});
@@ -354,6 +355,7 @@ const BUTTON = {
   shareChannel: '📣 ቻናል ያጋሩ / Share Channel',
   buy: '🖼 ስዕል ይግዙ / Buy Artwork',
   sell: '💰 ስዕል ይሽጡ / Sell Artwork',
+  order: '🎨 የፈለጉትን ስዕል ያሰሩ / Custom Art',
 };
 
 function menuKeyboard(cfg, chatId) {
@@ -367,13 +369,14 @@ function menuKeyboard(cfg, chatId) {
     [{ text: BUTTON.shareChannel, callback_data: 'share_ch' }],
     [cfg.contact ? { text: BUTTON.buy, url: buyLink(cfg) } : { text: BUTTON.buy, callback_data: 'buy' }],
     [{ text: BUTTON.sell, callback_data: 'sell' }],
+    [{ text: BUTTON.order, callback_data: 'order' }],
     [{ text: '🎯 Milestones & Rewards', callback_data: 'ms' }, { text: '📊 My Progress', callback_data: 'prog' }],
     ...(channel ? [[{ text: '📢 Channel', url: channel }]] : []),
   ] };
 }
 
 // ---- Channel menu post: same text as the bot menu, but every button is a link that opens the bot (and starts it) ----
-const START_ACTIONS = ['share_apk', 'share_ch', 'ms', 'prog', 'buy', 'sell'];   // /start payload → same action as the bot's inline button
+const START_ACTIONS = ['share_apk', 'share_ch', 'ms', 'prog', 'buy', 'sell', 'order'];   // /start payload → same action as the bot's inline button
 const menuText = (user) => `🎨 <b>Becoming an Artist</b>\n${user ? `👋 ${esc(user.name)}\n` : ''}`
   + `${esc('ጓደኞችዎን ይጋብዙ፣ ግቦችን ይድረሱ እና የኮርስ ክሬዲት ያግኙ።')}\n${esc('Invite friends, reach milestones and earn course credit.')}`;
 
@@ -388,6 +391,7 @@ export async function postChannelMenu() {
     [{ text: BUTTON.shareChannel, url: botLink(cfg, 'share_ch') }],
     [{ text: BUTTON.buy, url: art.buyUrl }],
     [{ text: BUTTON.sell, url: art.sellUrl }],
+    [{ text: BUTTON.order, url: botLink(cfg, 'order') }],
     [{ text: '🎯 Milestones & Rewards', url: botLink(cfg, 'ms') }, { text: '📊 My Progress', url: botLink(cfg, 'prog') }],
   ];
   try {
@@ -572,6 +576,7 @@ async function onCallback(q, cfg) {
   // Open to everybody, no linked account needed
   if (isArtButton(data)) return onArtButton(q, cfg);
   if (data === 'sell') return startForm('seller', chatId, q.from, cfg);
+  if (data === 'order') return startOrder(chatId, q.from, cfg);
   if (data === 'own') return startForm('own', chatId, q.from, cfg);       // admin chat only (checked inside)
   if (data === 'pending') return sendPending(chatId, cfg);                // admin chat only (checked inside)
   if (data === 'buy') return sendBuy(chatId, cfg);
@@ -625,6 +630,7 @@ export async function handleUpdate(update) {
   if (/^\/start\b/.test(text)) return onStart(m, text.split(/\s+/)[1] || '', cfg);
   if (text.startsWith('/chatid')) return send(chatId, `chat id: <code>${chatId}</code>`);
   if (text.startsWith('/sell')) return startForm('seller', chatId, m.from, cfg);
+  if (text.startsWith('/order')) return startOrder(chatId, m.from, cfg);
   if (text.startsWith('/buy')) return sendBuy(chatId, cfg);
   if (text.startsWith('/cancel') && await cancelForm(chatId, m.from)) return send(chatId, '✖️ ተሰርዟል። / Cancelled.');
   if (!text.startsWith('/') && await onFormMessage(m, cfg)) return undefined;   // an answer in an artwork form
